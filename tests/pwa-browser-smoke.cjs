@@ -62,14 +62,43 @@ async function run(){
   try {
     browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader']});
     const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'allow'});
-    let page=await context.newPage();
+    function diagnostics(page) {
+      page.on('pageerror',error=>console.error('PWA pageerror:',error.message));
+      page.on('requestfailed',request=>{
+        if(request.url().startsWith(url.split('/game/')[0]))
+          console.log('PWA local request failed:',new URL(request.url()).pathname,request.failure()?.errorText);
+      });
+      page.on('response',response=>{
+        if(response.status()>=400&&response.url().startsWith(url.split('/game/')[0]))
+          console.log('PWA local HTTP:',response.status(),new URL(response.url()).pathname);
+      });
+      return page;
+    }
+    let page=diagnostics(await context.newPage());
     await page.goto(url,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(async()=> {
       const r=await navigator.serviceWorker.getRegistration();
       return r&&r.active&&r.active.state==='activated';
     },null,{timeout:30000});
-    await page.reload({waitUntil:'domcontentloaded'});
-    await page.waitForFunction(()=>navigator.serviceWorker.controller&&window.GameEngine);
+    console.log('PWA initial worker activated');
+    // No claim(): a pre-existing, initially uncontrolled page must not be
+    // forcibly switched to a new release. Close it and open a fresh navigation.
+    await page.close();
+    page=diagnostics(await context.newPage());
+    await page.goto(url,{waitUntil:'domcontentloaded'});
+    try {
+      await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller),null,{timeout:30000});
+      await page.waitForFunction(()=>Boolean(window.GameEngine),null,{timeout:30000});
+    } catch (error) {
+      console.error('PWA first controlled navigation:',await page.evaluate(async()=>{
+        const r=await navigator.serviceWorker.getRegistration();
+        const keys=await caches.keys();
+        return {url:location.pathname,controller:navigator.serviceWorker.controller?.state,
+          active:r?.active?.state,waiting:r?.waiting?.state,game:!!window.GameEngine,
+          html:document.title,cacheKeys:keys,cacheCounts:await Promise.all(keys.map(async k=>(await (await caches.open(k)).keys()).length))};
+      }));
+      throw error;
+    }
     assert.equal(await page.locator('meta[name=version]').getAttribute('content'),original.version);
     const cdp=await context.newCDPSession(page);
     const manifest=await cdp.send('Page.getAppManifest');
@@ -93,6 +122,7 @@ async function run(){
       return cache;
     };
     await checkCache(page,original.id);
+    console.log('PWA controlled initial release with complete cache');
     await context.setOffline(true);
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.GameEngine&&navigator.serviceWorker.controller);
@@ -116,6 +146,7 @@ async function run(){
     });
     await failed;
     assert.equal((await checkCache(page,original.id)).length,1);
+    console.log('PWA bad release rejected; original cache retained');
     await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});await round(page);
     await context.setOffline(false);
     // Complete new release waits rather than forcibly replacing an old client.
@@ -129,9 +160,10 @@ async function run(){
     },{id:next.id,count:original.assets.length},{timeout:30000});
     assert.equal(await page.locator('meta[name=version]').getAttribute('content'),original.version);
     assert.equal((await checkCache(page,next.id)).length,2);
+    console.log('PWA new verified release waiting; old client retained');
     // Poll activation from a non-controlled same-origin page to avoid keeping old client alive.
     await page.close();
-    page=await context.newPage();
+    page=diagnostics(await context.newPage());
     // Opening the exact scoped app only after the new worker has activated avoids racing old worker.
     await page.goto(new URL('/outside',url).href,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(async({url,id})=>{
