@@ -475,16 +475,16 @@ test('old credential is rejected after committed rotation, while the newest cred
 });
 
 test('reload behind retained history restores private state and marks truncated chronicle', async t => {
-  const { net, host, guests, slots } = await recoveryFixture();
+  const { net, host, guests, slots } = await recoveryFixture(6);
   let guest = guests[0];
-  t.after(() => { host.close(); guest.close(); });
+  t.after(() => { host.close(); guests.forEach(g => g.close()); guest.close(); });
   const welcome = net.transmitted.find(p => p.value.type === 'welcome').value;
   let steps = 0;
-  while (host.getInfo().view.sequence < 190 && steps++ < 400) {
+  while (host.getInfo().history[0].sequence === 1 && steps++ < 400) {
     const v = host.getInfo().view;
     if (v.phase === 'gameOver') break;
     if (v.phase === 'roundOver') { host.nextRound(); await tick(); continue; }
-    const session = v.activePlayerIdx === 0 ? host : guest;
+    const session = v.activePlayerIdx === 0 ? host : guests[v.activePlayerIdx - 1];
     const myView = session.getInfo().view;
     const hand = myView.players[v.activePlayerIdx].hand;
     const legal = v.phase === 'playing' ? rules.legalCardIndices(hand.map(uid => cards.DECK_BY_UID[uid]), {
