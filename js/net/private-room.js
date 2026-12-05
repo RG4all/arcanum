@@ -194,7 +194,7 @@
       peers.forEach(p => {
         send(p.connection, { type: 'end', reason });
         send(p.pending, { type: 'end', reason });
-        closeConn(p.pending);
+        const pending = p.pending; timer(() => closeConn(pending), 100);
         p.pending = null; p.tokenHash = null; p.pendingHash = null; p.deadline = null;
       });
       notify();
@@ -508,7 +508,7 @@
     let ended = false, stopped = false, paused = isRecovery, endReason = null;
     let connectionState = isRecovery ? 'SIGNALING' : 'CONNECTING';
     let deadline = isRecovery ? (saved.deadline || now() + graceMs) : null;
-    let deadlineTimer = null, link = null, sync = null, commitId = null, authBusy = false, retryPending = false;
+    let deadlineTimer = null, link = null, sync = null, commitId = null, authBusy = false, hostVerified = false, retryPending = false;
     function report(error) { if (onError) onError(String(error)); }
     function info() {
       return { role: 'guest', roomId, playerId: id, mode, seats, roster: copy(roster), view: copy(view),
@@ -551,7 +551,7 @@
       if (!view || pendingAction.expectedSequence !== view.sequence) {
         pendingAction = null; persist(); report('Nicht bestätigter Zug verworfen: Spielstand geändert'); return;
       }
-      send({ ...pendingAction, connectionEpoch: epoch });
+      try { send({ ...pendingAction, connectionEpoch: epoch }); } catch (_) { disconnected(); }
     }
     async function authenticate(msg) {
       assert(isRecovery && connectionState === 'SIGNALING' && !authBusy && token &&
@@ -565,6 +565,7 @@
       assert(msg.proofs.some(p => equalSecret(p, expected)), 'INVALID_TOKEN oder unbekannter Host');
       const response = await proof(key, transcript, 'guest');
       if (stopped || ended || connectionState !== 'AUTHENTICATING') return;
+      hostVerified = true;
       send({ type: 'rejoin_hello', roomVersion: ROOM_VERSION, roomId, matchId, playerId: id,
         attemptId: offer.slotId, challenge: msg.challenge, proof: response,
         lastAckSequence: view ? view.sequence : 0, ruleset: rules.RULESET_VERSION });
@@ -577,7 +578,11 @@
           return;
         }
         if (msg.type === 'rejoin_error') { report('Wiederaufnahme abgelehnt: ' + String(msg.code).slice(0,60)); disconnected(); return; }
-        if (msg.type === 'end') { finish(msg.reason || 'HOST_ABORTED'); return; }
+        if (msg.type === 'end') {
+          if (!isRecovery || hostVerified) finish(msg.reason || 'HOST_ABORTED');
+          else disconnected();
+          return;
+        }
         if (msg.type === 'welcome') {
           assert(!isRecovery && !id && msg.roomId === roomId && msg.roomVersion === ROOM_VERSION &&
             msg.ruleset === rules.RULESET_VERSION && /^p-[a-f0-9]{16}$/.test(msg.playerId || '') &&
@@ -611,7 +616,7 @@
         } else if (msg.type === 'action_wait') {
           if (pendingAction && msg.commandId === pendingAction.commandId) retryPending = true;
         } else if (msg.type === 'rejoin_sync') {
-          assert(isRecovery && connectionState === 'AUTHENTICATING' && msg.roomVersion === ROOM_VERSION &&
+          assert(isRecovery && hostVerified && connectionState === 'AUTHENTICATING' && msg.roomVersion === ROOM_VERSION &&
             msg.matchId === matchId && ID.test(msg.syncId || '') && Number.isSafeInteger(msg.connectionEpoch) &&
             msg.connectionEpoch >= 2 && Number.isSafeInteger(msg.lastRequestNo) && msg.lastRequestNo >= 0 &&
             Number.isSafeInteger(msg.eventCount) && msg.eventCount >= 0 && msg.eventCount <= HISTORY_LIMIT &&
@@ -686,6 +691,9 @@
       },
       async rejoin(nextCode) {
         assert(!stopped && !ended && token && connectionState === 'LOST', 'Rejoin nicht verfügbar');
+        const nextOffer = rtc.signal(nextCode, 'offer');
+        assert(nextOffer.rejoin === true && nextOffer.roomId === roomId && nextOffer.playerId === id &&
+          (!matchId || nextOffer.matchId === matchId), 'Rejoin-Code gehört nicht zu diesem Sitz');
         const next = await join({ ...options, code: nextCode, recovery: { roomId, playerId: id, matchId,
           token, requestNo, pendingAction, view, history, historyTruncated, roster, deadline } });
         stopped = true; clearTimeout(deadlineTimer); link.close(); return next;
