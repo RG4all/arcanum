@@ -226,3 +226,8 @@ Schwerpunkt dieser Version ist die Bühne: Räume, Figuren, Licht und die Erklä
 - Ausstehende Spieltimer werden bei Neustart und Moduswechsel aufgehoben; ein voller Stich kann nicht mehrfach gespielt werden.
 - Der Narr verliert gegen andere Karten, außer unmittelbar nach der Welt. Ungültige Kartenindizes werden abgefangen.
 - Beim Umgebungswechsel werden auch Zierringe sowie entfernte 3D-Ressourcen freigegeben.
+
+## Audit-Nachtrag – 2026-12-05 (Issue #20)
+
+- Originale Lizenztexte für Three.js r128, Chart.js 4.4.8, Tailwind CSS 3.4.19 sowie Cinzel/Inter-OFL-Hinweise hinzugefügt.
+- Build-Abhängigkeiten und Rechte-/Asset-Gruppen inventarisiert; keine Änderung der Projektlizenz, keine kommerzielle Freigabe. Reine Dokumentationsänderung ohne Regelwerksänderung.
