@@ -10,6 +10,7 @@ const rules = global.ArcanumRules;
 function mockNetwork() {
   const waiting = new Map();
   const transmitted = [];
+  let dropPacket = () => false;
   const rtc = {
     signal(text, kind) {
       const parsed = JSON.parse(text);
@@ -36,7 +37,7 @@ function mockNetwork() {
         },
         send(value) {
           transmitted.push({ direction: 'host-to-guest', roomId, slotId, value });
-          queueMicrotask(() => connection.open && connection.guestMessage(structuredClone(value)));
+          if (!dropPacket('host-to-guest', value)) queueMicrotask(() => connection.open && connection.guestMessage(structuredClone(value)));
         },
         close() { connection.open = false; }
       };
@@ -55,13 +56,23 @@ function mockNetwork() {
         answerCode: JSON.stringify({ kind: 'answer', roomId: offer.roomId, slotId: offer.slotId }),
         send(value) {
           transmitted.push({ direction: 'guest-to-host', roomId: offer.roomId, slotId: offer.slotId, value });
-          queueMicrotask(() => connection.open && connection.hostMessage(structuredClone(value)));
+          if (!dropPacket('guest-to-host', value)) queueMicrotask(() => connection.open && connection.hostMessage(structuredClone(value)));
         },
         close() { connection.open = false; }
       };
     }
   };
-  return { rtc, transmitted };
+  return { rtc, transmitted,
+    drop(slotId) {
+      const conn = waiting.get(slotId);
+      assert.ok(conn);
+      conn.open = false;
+      conn.hostStatus('lost'); conn.guestStatus('lost');
+    },
+    filter(fn) { dropPacket = fn; },
+    inject(slotId, value) { waiting.get(slotId).hostMessage(structuredClone(value)); },
+    staleClose(slotId) { waiting.get(slotId).hostStatus('closed'); }
+  };
 }
 const tick = async () => {
   await new Promise(resolve => setImmediate(resolve));
@@ -257,4 +268,185 @@ test('Standard 2/3/6-seat rounds synchronize scores, public history and private 
     host.close();
     guests.forEach(g => g.close());
   }
+});
+
+
+async function recoveryFixture(seats = 2, extra = {}) {
+  const net = mockNetwork();
+  const host = Room.createHost({ rules, cards, seats, mode: 'raw', rtc: net.rtc,
+    idFactory: ids(), ...extra });
+  const guests = [];
+  const slots = [];
+  for (let i=1; i<seats; i++) {
+    const offer = await host.invite();
+    slots.push(JSON.parse(offer).slotId);
+    const guest = await Room.join({ code: offer, rules, cards, rtc: net.rtc,
+      graceMs: extra.graceMs });
+    guests.push(guest);
+    await host.acceptAnswer(guest.answerCode); await tick();
+    guest.ready(true); await tick();
+  }
+  host.start(); await tick();
+  return { net, host, guests, slots };
+}
+async function resumeSeat(host, guest) {
+  const offer = await host.rejoinOffer(guest.getInfo().playerId);
+  const next = await guest.rejoin(offer);
+  await host.acceptAnswer(next.answerCode); await tick();
+  assert.equal(next.getInfo().connectionState, 'CONNECTED');
+  return next;
+}
+
+test('rejoin preserves seat, hand, state, history and fences old callbacks', async t => {
+  const { net, host, guests, slots } = await recoveryFixture();
+  let guest = guests[0];
+  t.after(() => { host.close(); guest.close(); });
+  const before = guest.getInfo();
+  await assert.rejects(() => host.rejoinOffer(before.playerId), /SEAT_ACTIVE/);
+  net.drop(slots[0]); await tick();
+  assert.equal(host.getInfo().paused, true);
+  assert.equal(host.getInfo().ended, false);
+  assert.equal(host.getInfo().roster[1].id, before.playerId);
+  assert.throws(() => host.action({ type: 'SUBMIT_BID', bid: 0 }), /pausiert/);
+  assert.equal(guest.getInfo().connectionState, 'LOST');
+  guest = await resumeSeat(host, guest);
+  assert.equal(host.getInfo().paused, false);
+  assert.equal(guest.getInfo().paused, false);
+  assert.equal(guest.getInfo().playerId, before.playerId);
+  assert.deepEqual(guest.getInfo().view, before.view);
+  assert.deepEqual(guest.getInfo().history, before.history);
+  net.staleClose(slots[0]);
+  net.inject(slots[0], { type: 'action', connectionEpoch: 1, requestNo: 1,
+    commandId: '1'.repeat(32), expectedSequence: before.view.sequence,
+    command: { type: 'SUBMIT_BID', bid: 0 } });
+  assert.equal(host.getInfo().paused, false);
+  assert.equal(host.getInfo().view.sequence, before.view.sequence);
+  const sync = net.transmitted.find(p => p.value.type === 'rejoin_sync').value;
+  assert.equal(sync.view.players.filter(p => Object.hasOwn(p, 'hand')).length, 1);
+  assert.ok(!Object.hasOwn(sync.view, 'nextToken') && !Object.hasOwn(sync.view, 'token'));
+  assert.ok(!JSON.stringify(host.getInfo()).includes(sync.nextToken));
+  assert.ok(!JSON.stringify(guest.getInfo()).includes(sync.nextToken));
+  assert.equal(sync.nextToken.length, 64);
+  assert.notEqual(sync.nextToken, net.transmitted.find(p => p.value.type === 'welcome').value.token);
+  host.action({ type: 'SUBMIT_BID', bid: 0 }); await tick();
+  guest.action({ type: 'SUBMIT_BID', bid: 0 }); await tick();
+  assert.equal(host.getInfo().view.sequence, before.view.sequence + 2);
+});
+
+test('applied command with lost snapshot and ACK is replayed only as public history', async t => {
+  const { net, host, guests, slots } = await recoveryFixture();
+  let guest = guests[0];
+  t.after(() => { host.close(); guest.close(); });
+  host.action({ type: 'SUBMIT_BID', bid: 0 }); await tick();
+  const before = guest.getInfo().view.sequence;
+  net.filter((direction, msg) => direction === 'host-to-guest' && ['state','action_result'].includes(msg.type));
+  guest.action({ type: 'SUBMIT_BID', bid: 0 }); await tick();
+  const original = net.transmitted.find(p => p.value.type === 'action').value;
+  assert.equal(host.getInfo().view.sequence, before + 1);
+  assert.equal(guest.getInfo().view.sequence, before);
+  assert.equal(guest.getInfo().pendingAction, true);
+  net.drop(slots[0]); net.filter(() => false); await tick();
+  guest = await resumeSeat(host, guest);
+  assert.equal(guest.getInfo().pendingAction, false);
+  assert.equal(guest.getInfo().view.sequence, before + 1);
+  assert.deepEqual(guest.getInfo().history, host.getInfo().history);
+  const sync = net.transmitted.find(p => p.value.type === 'rejoin_sync');
+  net.inject(sync.slotId, { ...original, connectionEpoch: sync.value.connectionEpoch });
+  await tick();
+  assert.equal(host.getInfo().view.sequence, before + 1);
+  assert.equal(net.transmitted.filter(p => p.value.type === 'action_result' &&
+    p.value.commandId === original.commandId && p.value.status === 'APPLIED').length, 2);
+  net.inject(sync.slotId, { ...original, connectionEpoch: sync.value.connectionEpoch,
+    command: { type: 'SUBMIT_BID', bid: 1 } });
+  await tick();
+  assert.ok(net.transmitted.some(p => p.value.type === 'error' && p.value.message === 'REPLAY_CONFLICT'));
+  assert.equal(host.getInfo().view.sequence, before + 1);
+});
+
+test('an unprocessed pending command is retried once with the same ID after rejoin', async t => {
+  const { net, host, guests, slots } = await recoveryFixture();
+  let guest = guests[0];
+  t.after(() => { host.close(); guest.close(); });
+  host.action({ type: 'SUBMIT_BID', bid: 0 }); await tick();
+  const before = host.getInfo().view.sequence;
+  net.filter((direction, msg) => direction === 'guest-to-host' && msg.type === 'action');
+  guest.action({ type: 'SUBMIT_BID', bid: 0 }); await tick();
+  assert.equal(host.getInfo().view.sequence, before);
+  net.drop(slots[0]); net.filter(() => false); await tick();
+  guest = await resumeSeat(host, guest); await tick();
+  const actions = net.transmitted.filter(p => p.value.type === 'action');
+  assert.equal(actions.length, 2);
+  assert.equal(actions[0].value.commandId, actions[1].value.commandId);
+  assert.equal(host.getInfo().view.sequence, before + 1);
+  assert.equal(guest.getInfo().pendingAction, false);
+});
+
+test('invalid proof never receives private snapshot and a legitimate retry succeeds', async t => {
+  const { net, host, guests, slots } = await recoveryFixture();
+  let guest = guests[0];
+  t.after(() => { host.close(); guest.close(); });
+  net.drop(slots[0]); await tick();
+  const offer = await host.rejoinOffer(guest.getInfo().playerId);
+  const meta = JSON.parse(offer);
+  const attacker = await net.rtc.joinOffer(offer, { onMessage: () => {}, onStatus: () => {} });
+  await host.acceptAnswer(attacker.answerCode); await tick();
+  const challenge = net.transmitted.find(p => p.slotId === meta.slotId && p.value.type === 'rejoin_challenge').value;
+  await assert.rejects(() => host.rejoinOffer(guest.getInfo().playerId), /REJOIN_IN_PROGRESS/);
+  attacker.send({ type: 'rejoin_hello', roomVersion: Room.ROOM_VERSION, roomId: meta.roomId,
+    matchId: meta.matchId, playerId: meta.playerId, attemptId: meta.slotId,
+    challenge: challenge.challenge, ruleset: rules.RULESET_VERSION, proof: '0'.repeat(64), lastAckSequence: 0 });
+  await tick();
+  assert.ok(net.transmitted.some(p => p.slotId === meta.slotId && p.value.type === 'rejoin_error' && p.value.code === 'INVALID_TOKEN'));
+  assert.ok(!net.transmitted.some(p => p.slotId === meta.slotId && p.value.type === 'rejoin_sync'));
+  assert.equal(host.getInfo().paused, true);
+  guest = await resumeSeat(host, guest);
+  assert.equal(host.getInfo().paused, false);
+});
+
+test('rotation interrupted before SYNC_ACK accepts pending key without resetting the deadline', async t => {
+  const { net, host, guests, slots } = await recoveryFixture();
+  let guest = guests[0];
+  t.after(() => { host.close(); guest.close(); });
+  net.drop(slots[0]); await tick();
+  const deadline = host.getInfo().deadline;
+  const offer = await host.rejoinOffer(guest.getInfo().playerId);
+  guest = await guest.rejoin(offer);
+  net.filter((direction, msg) => direction === 'guest-to-host' && msg.type === 'sync_ack');
+  await host.acceptAnswer(guest.answerCode); await tick();
+  assert.equal(guest.getInfo().connectionState, 'SYNCING');
+  net.drop(JSON.parse(offer).slotId); await tick();
+  assert.equal(host.getInfo().deadline, deadline);
+  net.filter(() => false);
+  guest = await resumeSeat(host, guest);
+  assert.equal(host.getInfo().paused, false);
+});
+
+test('multiple missing seats keep the match paused until all have recovered', async t => {
+  const { net, host, guests, slots } = await recoveryFixture(3);
+  t.after(() => { host.close(); guests.forEach(g => g.close()); });
+  net.drop(slots[0]); net.drop(slots[1]); await tick();
+  guests[0] = await resumeSeat(host, guests[0]);
+  assert.equal(host.getInfo().paused, true);
+  assert.equal(guests[0].getInfo().paused, true);
+  guests[1] = await resumeSeat(host, guests[1]);
+  assert.equal(host.getInfo().paused, false);
+  assert.equal(guests[0].getInfo().paused, false);
+});
+
+test('rejoin deadline and token expiry are enforced; explicit host abort is terminal', async t => {
+  let clock = 1000;
+  const a = await recoveryFixture(2, { now: () => clock, graceMs: 100, tokenTtlMs: 10 });
+  t.after(() => { a.host.close(); a.guests[0].close(); });
+  clock += 11;
+  a.net.drop(a.slots[0]); await tick();
+  await assert.rejects(() => a.host.rejoinOffer(a.guests[0].getInfo().playerId), /TOKEN_EXPIRED/);
+  clock += 101;
+  await assert.rejects(() => a.host.rejoinOffer(a.guests[0].getInfo().playerId), /nicht wiederherstellbar/);
+  assert.equal(a.host.getInfo().ended, true);
+  assert.equal(a.host.getInfo().endReason, 'REJOIN_TIMEOUT');
+  const b = await recoveryFixture();
+  t.after(() => { b.host.close(); b.guests[0].close(); });
+  b.host.close(); await tick();
+  assert.equal(b.guests[0].getInfo().ended, true);
+  assert.equal(b.guests[0].getInfo().endReason, 'HOST_ABORTED');
 });

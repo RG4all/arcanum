@@ -60,3 +60,7 @@
 - [ ] Manuelle visuelle Abnahme von 3D, Animation und echten Mobilgeräten
 - [ ] Menschliches PR-Review und Merge nach `main`
 - [ ] Lizenz-/Asset-Rechtefreigabe **vor kommerzieller Veröffentlichung**
+
+## Private room Rejoin (Issue #18)
+
+Implemented on `feat/18-private-room-rejoin`: reserved seats, bounded recovery deadline, HMAC challenge, two-phase credential rotation, generation/connection fencing, public event replay and request ledger. The existing deterministic game core remains unchanged. Node simulation and the Chromium reload scenario are included in CI; test results must be verified before release.
