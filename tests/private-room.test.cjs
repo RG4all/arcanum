@@ -487,8 +487,13 @@ test('reload behind retained history restores private state and marks truncated 
     const session = v.activePlayerIdx === 0 ? host : guest;
     const myView = session.getInfo().view;
     const hand = myView.players[v.activePlayerIdx].hand;
+    const legal = v.phase === 'playing' ? rules.legalCardIndices(hand.map(uid => cards.DECK_BY_UID[uid]), {
+      mode: v.mode, leadSuit: v.leadSuit, freeLead: v.oracleUid === 'major-4',
+      trumpBan: v.trumpBan === v.activePlayerIdx, mustPlayHighest: v.forcedPlayer === v.activePlayerIdx
+    }) : [];
+    if (v.phase === 'playing') assert.ok(legal.length, 'fixture must choose a legal card');
     const command = v.phase === 'bidding' ? { type: 'SUBMIT_BID', bid: 0 } :
-      { type: 'PLAY_CARD', cardUid: hand[0] };
+      { type: 'PLAY_CARD', cardUid: hand[legal[0]] };
     session.action(command); await tick();
     assert.equal(host.getInfo().view.sequence, v.sequence + 1);
   }
