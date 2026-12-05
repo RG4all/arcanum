@@ -375,3 +375,7 @@ Die Anwendung besitzt vier zugängliche Panels unter `js/workspace-tabs.js`: **L
 **Öffentliche Chronik:** `ArcanumGameReducer.publicEvents()` entfernt bei `CardPlayed.hidden` die verdeckte UID. Der Host speichert höchstens 180 freigegebene Events im Arbeitsspeicher und überträgt an Gäste ausschließlich neue `events` zusammen mit dem per Empfänger projizierten `view`; die Sequenz muss übereinstimmen. Die Gäste bauen daraus ihr lokales Protokoll auf. Der Formatierer `js/net/match-presentation.js` erzeugt sichere textuelle Ereigniszeilen. **Keine geheime Hand, kein Seed, keine vorherige Mondidentität und keine dauerhafte Speicherung.**
 
 **HUD:** `js/net/online-ui.js` rendert aus `view.players` pro Sitz ein eigenes Karten- und Karma-Summary sowie eine inkrementell ergänzte Chronik. Scores kommen unverändert aus den bestehenden Reducer-States. Keine unabhängige Berechnung im Browser-HUD.
+
+## 0.8.0-beta.1 – Release-gebundene Offline-PWA
+
+Der Service Worker (`sw.js`) importiert `precache-manifest.js`, dessen vollständige Asset-Liste und Git-Blob-Hashes durch `scripts/generate-precache.cjs` erzeugt und in CI abgeglichen werden. Install prüft alle Byte-Inhalte, aktiviert nur einen vollständigen Cache und ersetzt niemals einen laufenden Client erzwungen. Cache-first ausschließlich für die App-Shell und erlaubte statische Dateien, keine dynamischen Daten. `js/pwa.js` registriert den Worker und meldet Offline-/Update-Status. Scope und Start-URL sind relativ zum Deployment-Pfad. Regeln, Reducer und Rejoin bleiben unverändert. Siehe [PWA.md](PWA.md).

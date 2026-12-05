@@ -1,6 +1,6 @@
 # ADR 0003: Private room recovery without a backend
 
-Status: proposed implementation, pending CI and review.
+Status: accepted and merged via PR #21; 277 Node tests and Chromium CI passed.
 
 We retain the authoritative game state in the host tab, reserve the disconnected seat,
 and separate player identity from the transport attempt. Rejoin uses mutually verified

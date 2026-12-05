@@ -1,6 +1,15 @@
 # Changelog
 
-## Unreleased – Private P2P Rejoin (Issue #18)
+## 0.8.0-beta.1 – 2026-12-05
+
+### PWA und Offline-Betrieb (Issue #19)
+- Installierbares Manifest mit relativem Scope/Start-URL, Standalone-Modus, 192-/512-Pixel-Icons und Apple-Touch-Icon.
+- Versionsgebundener, inhaltlich verifizierter App-Shell-Cache; neue Version erst nach vollständiger Installation und Ende alter Clients aktiv.
+- Ausschließlich statische, explizit erlaubte Ressourcen werden gecacht; keine SDP-, TURN-, Token- oder WebRTC-Sitzungsdaten.
+- Botmodus, Karten, lokale Bibliotheken und Fallback-Schriften offline; Update- und Fehlerpfad in Browser-CI.
+- Physische Android-/iOS-Installationsabnahme bleibt offen; keine öffentliche Freigabe ohne Realgeräte-QA.
+
+### Private P2P Rejoin (Issue #18)
 
 - Host pauses a running match when a guest disconnects; the original seat is reserved for 180 seconds.
 - New manual Offer/Answer exchange, HMAC-SHA-256 proof of the 256-bit rejoin credential, two-phase credential rotation and stale-connection fencing.

@@ -1,6 +1,12 @@
 # Arcanum
 
-**Version 0.7.2-beta.1** · Browser-Beta
+**Version 0.8.0-beta.1** · Browser-Beta
+
+## Neu in 0.8.0-beta.1: PWA und Rejoin
+
+Die Anwendung ist über HTTPS oder localhost installierbar. Der Service Worker lädt ausschließlich einen vollständigen, anhand der Git-Blob-Inhaltshashes verifizierten statischen Release-Satz. Nach erfolgreicher Installation einmal neu laden; danach funktionieren Bot-Partien ohne Netz. Browser-Schriften vom CDN sind optional und werden nicht durch den Service Worker gespeichert. WebRTC benötigt weiterhin eine erreichbare Gegenstelle; kein eigener Server.
+
+Ein neues Release wird vorbereitet, ohne laufende Partien zu übernehmen. Für das Update alle ARCANUM-Tabs/Fenster schließen und erneut öffnen. Keine erzwungene Aktualisierung während einer Partie. Bei fehlerhafter Auslieferung bleibt die vorherige vollständige Version aktiv. Details: [PWA-Betrieb](docs/PWA.md) und [Rejoin-Protokoll](docs/REJOIN-PROTOCOL.md).
 
 ## Verbesserter Standard-Modus und Multiplayer-HUD (0.7.2-beta.1)
 
@@ -48,7 +54,7 @@ Die private P2P-Partie ist **ungewertet**: Der Host besitzt alle Karten und kann
 
 ## Multiplayer-Core (0.7.0-beta.1)
 
-Die Browser-Engine verwendet über `js/core/legacy-adapter.js` einen DOM-freien Reducer für Spielzustandsübergänge. Menschliche und Bot-Aktionen laufen über dieselbe Command-Validierung. Der bisherige Spielmodus gegen Bots bleibt erhalten; **es gibt noch keine Netzwerkverbindung, Lobby oder PWA-Installation**.
+Die Browser-Engine verwendet über `js/core/legacy-adapter.js` einen DOM-freien Reducer für Spielzustandsübergänge. Menschliche und Bot-Aktionen laufen über dieselbe Command-Validierung. Der bisherige Spielmodus gegen Bots bleibt erhalten; **die damalige Core-Migration war noch ohne Netzwerkverbindung, Lobby und PWA-Installation**.
 
 - Entscheidungen: [ADR 0001](docs/adr/0001-multiplayer-architecture.md) (Hybrid-P2P) und [ADR 0002](docs/adr/0002-multiplayer-core-migration.md) (Core-Migration).
 - Kernmodule: `js/core/game-state.js`, `game-commands.js`, `game-reducer.js`.
@@ -115,7 +121,7 @@ python3 -m http.server 8000
 
 Dann `http://localhost:8000/arcanum_tarot_browsergame_codex.html` öffnen. Die HTML-Datei kann auch direkt geöffnet werden. Es gibt keinen Build-Schritt und keinen Paketmanager.
 
-Chart.js und Three.js liegen einbettbar unter `vendor/` und werden lokal geladen – das Spiel funktioniert damit **vollständig offline**. Nur die Schriften kommen von einem CDN; fallen sie aus, greift eine Serifenschrift. Ohne WebGL bleibt das Kartenspiel bedienbar, die Bühne zeigt dann einen ruhigen Platzhalter.
+Chart.js und Three.js liegen unter `vendor/` und werden lokal geladen. Nach abgeschlossener PWA-Installation und erneutem Öffnen funktioniert der Botmodus auch ohne Netz. Nur die Schriften kommen von einem CDN; fallen sie aus, greift eine Serifenschrift. Ohne WebGL bleibt das Kartenspiel bedienbar, die Bühne zeigt dann einen ruhigen Platzhalter.
 
 ## Prüfen
 

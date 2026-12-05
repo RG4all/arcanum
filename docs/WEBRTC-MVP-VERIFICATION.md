@@ -16,7 +16,7 @@ Bis zu sechs Menschen spielen privat und ungewertet über direkte WebRTC-DataCha
 5. Gäste melden READY; nur bei vollständig besetzter, verbundener und bereiter Lobby startet der Host.
 6. Host erzeugt den deterministischen Spielzustand und sendet jedem Teilnehmer einen **empfängerspezifischen Snapshot**.
 7. Aktionen SUBMIT_BID, PLAY_CARD und CHOOSE_PRIESTESS werden vom Host um Spieler-ID und globale Sequenz ergänzt und durch den bestehenden Reducer validiert. Der Host allein kann NEXT_ROUND auslösen.
-8. Nach jeder gültigen Aktion erhalten Gäste neue eigene Snapshots. Disconnect beendet die laufende Partie; Reconnect und Host-Migration existieren noch nicht.
+8. Nach jeder gültigen Aktion erhalten Gäste neue eigene Snapshots. Seit 0.8.0-beta.1 pausiert ein Disconnect die laufende Partie und erlaubt Rejoin desselben Sitzes (siehe [REJOIN-PROTOCOL.md](REJOIN-PROTOCOL.md)); Host-Migration bleibt ausgeschlossen.
 
 ## Sicherheits- und Datenschutzgrenzen
 

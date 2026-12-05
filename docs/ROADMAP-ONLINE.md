@@ -78,3 +78,7 @@ Wichtige Kennzahlen (noch keine erfundenen Schwellenwerte): Anteil erfolgreicher
 ### P1 implementation note — Issue #18
 
 The feature branch implements manual serverless Rejoin, reserved seats, rotating credentials, private snapshots and public replay, an idempotency ledger and recovery UI. Acceptance requires successful Node and Chromium CI; real cross-NAT/mobile testing remains a separate release gate. See [REJOIN-PROTOCOL.md](REJOIN-PROTOCOL.md).
+
+### 0.8.0-beta.1 — PWA / Rejoin
+
+Issue #18 was merged after Node and Chromium CI. Issue #19 implements version-bound offline PWA delivery, manifest/icons and browser tests. Native installation on physical Chromium desktop, Android and iOS, and P0 cross-NAT acceptance (#17), are independent pending checks. See [PWA.md](PWA.md) and [REAL-DEVICE-QA.md](REAL-DEVICE-QA.md). No paid service is required. No commercial release before #20 rights clearance.

@@ -1,7 +1,7 @@
 {
   "name": "arcanum",
-  "version": "0.7.2-beta.1",
-  "description": "**Version 0.7.2-beta.1** · Browser-Beta",
+  "version": "0.8.0-beta.1",
+  "description": "**Version 0.8.0-beta.1** · Browser-Beta",
   "main": "index.js",
   "directories": {
     "doc": "docs",
@@ -10,7 +10,8 @@
   "scripts": {
     "build": "tailwindcss -i ./css/tailwind.source.css -o ./css/tailwind.css --minify",
     "watch": "tailwindcss -i ./css/tailwind.source.css -o ./css/tailwind.css --watch",
-    "test": "node --test tests/*.test.cjs"
+    "test": "node --test tests/*.test.cjs",
+    "pwa:manifest": "node scripts/generate-precache.cjs"
   },
   "repository": {
     "type": "git",
