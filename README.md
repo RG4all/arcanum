@@ -156,3 +156,7 @@ LICENSE                               GPL-2.0-Lizenztext
 Änderungen klein halten, die Verantwortlichkeiten der Dateien beibehalten, Tests ausführen und sichtbare Änderungen im Changelog dokumentieren. Regeln ändern sich **nur** in `js/rules.js` – dort liegen alle Wertungskonstanten, und `RULESET_VERSION` wird bei Regeländerungen erhöht. Versionen folgen [Semantic Versioning](https://semver.org/lang/de/): MAJOR für inkompatible Änderungen, MINOR für kompatible Funktionen, PATCH für Fehlerkorrekturen. Die laufende Version steht im `version`-Meta-Tag der HTML-Datei, im Changelog-Kopf und im README; ein Test prüft die Übereinstimmung.
 
 Für einen späteren MMO-Betrieb ist der Regelkern bereits frei von DOM und Rendering und kann als serverautoritäre Domäne dienen; Spielstände besitzen ein versioniertes Schema (`STATE_SCHEMA_VERSION`). Lizenz: siehe [LICENSE](LICENSE).
+
+### Drittkomponenten und Rechtefreigabe
+
+Die Original-Lizenzhinweise und die Build-Abhängigkeiten sind in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) dokumentiert. Die ARCANUM-Eigenlizenz (GPL-2.0/ISC) und kommerziellen Asset-Rechte bleiben bis zur schriftlichen Freigabe offen; siehe [Lizenz-Audit](docs/LICENSING-AUDIT.md).
