@@ -3253,3 +3253,9 @@ main::before { z-index: 0; }
 @media (prefers-reduced-motion: reduce) {
     .online-scorecard-progress-fill { transition: none; }
 }
+
+/* P1 recovery controls: one column at narrow widths, no clipped signal controls. */
+.online-rejoin-panel { border: 1px solid currentColor; border-radius: .65rem; padding: .8rem; margin-block: .8rem; }
+.online-rejoin-panel > p { margin-block: .3rem; }
+.online-rejoin-panel label { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+.online-rejoin-panel select { max-width: 100%; }

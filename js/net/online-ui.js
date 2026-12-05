@@ -313,7 +313,9 @@
     renderTable();
   }
   function changed(value) {
+    const restored = info && info.roomId === value.roomId && info.paused && !value.paused && !value.ended && value.started;
     info = value;
+    if (restored) message('Partie wiederhergestellt. Alle Spieler sind wieder verbunden.');
     render();
   }
   function fault(error) { message(typeof error === 'string' ? error : error.message); render(); }

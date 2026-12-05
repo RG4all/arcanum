@@ -121,6 +121,8 @@
       Array.isArray(next.players) && next.players.length >= 2 && next.players.length <= 6 &&
       next.players.filter(p => p.id === id && Array.isArray(p.hand)).length === 1 &&
       next.players.every(p => p.id === id || !Object.prototype.hasOwnProperty.call(p, 'hand')) &&
+      Array.isArray(next.currentTrick) &&
+      next.currentTrick.every(c => !c.hidden || !Object.prototype.hasOwnProperty.call(c, 'uid')) &&
       !Object.prototype.hasOwnProperty.call(next, 'seed') &&
       !Object.prototype.hasOwnProperty.call(next, 'rngState') &&
       Number.isSafeInteger(next.sequence) && next.sequence >= 1, 'Ungültiger oder unsicherer Snapshot');
@@ -183,7 +185,9 @@
       if (conn.link) conn.link.close();
     }
     function rosterBroadcast() {
-      const msg = { type: 'roster', roomId, mode, seats, players: roster(), paused: paused(), deadline: deadline() };
+      const until = deadline();
+      const msg = { type: 'roster', roomId, mode, seats, players: roster(), paused: paused(),
+        remainingMs: until === null ? null : Math.max(0, until - now()) };
       peers.forEach(p => { if (p.connected) send(p.connection, msg); });
       notify();
     }
@@ -234,10 +238,12 @@
     }
     function broadcastState(events) {
       if (!game) return;
+      const failed = [];
       for (const p of peers.values()) {
-        if (p.connected) send(p.connection, { type: 'state', matchId, events,
-          view: stateApi.snapshotFor(game, p.id) });
+        if (p.connected && !send(p.connection, { type: 'state', matchId, events,
+          view: stateApi.snapshotFor(game, p.id) })) failed.push([p, p.connection]);
       }
+      for (const [peer, conn] of failed) lost(peer, conn);
       notify();
     }
     function run(command, actorId, onCommit) {
@@ -263,12 +269,15 @@
       const previous = peer.ledger.get(msg.requestNo);
       if (previous) {
         assert(previous.commandId === msg.commandId && previous.fingerprint === fingerprint, 'REPLAY_CONFLICT');
-        send(conn, previous.result);
+        if (!send(conn, previous.result)) lost(peer, conn);
         return;
       }
       assert(msg.requestNo === peer.lastRequestNo + 1 && !peer.commandIds.has(msg.commandId), 'Ungültige Befehlsfolge');
       // A paused command has not been consumed. The guest may resend the same request after resume.
-      if (paused()) { send(conn, { type: 'action_wait', requestNo: msg.requestNo, commandId: msg.commandId }); return; }
+      if (paused()) {
+        if (!send(conn, { type: 'action_wait', requestNo: msg.requestNo, commandId: msg.commandId })) lost(peer, conn);
+        return;
+      }
       let result;
       function commit(status, error) {
         result = { type: 'action_result', requestNo: msg.requestNo, commandId: msg.commandId,
@@ -286,8 +295,8 @@
       } catch (error) {
         if (!result) commit('REJECTED', String(error.message).slice(0,160));
       }
-      send(conn, result);
-      if (result.status === 'REJECTED') send(conn, { type: 'error', message: result.error });
+      if (peer.connection === conn && !send(conn, result)) lost(peer, conn);
+      if (result.status === 'REJECTED' && peer.connection === conn) send(conn, { type: 'error', message: result.error });
     }
     async function initialHello(peer, conn, msg) {
       assert(!game && !peer.connected && !conn.busy, 'Anmeldung nicht möglich');
@@ -298,8 +307,10 @@
       if (stopped || ended || peer.connection !== conn) return;
       peer.tokenHash = key; peer.tokenExpires = now() + tokenTtlMs;
       peer.name = cleanName(msg.name); peer.connected = true; peer.ready = false;
-      send(conn, { type: 'welcome', roomId, playerId: peer.id, ruleset: rules.RULESET_VERSION,
-        roomVersion: ROOM_VERSION, mode, seats, connectionEpoch: peer.epoch, token });
+      if (!send(conn, { type: 'welcome', roomId, playerId: peer.id, ruleset: rules.RULESET_VERSION,
+        roomVersion: ROOM_VERSION, mode, seats, connectionEpoch: peer.epoch, token })) {
+        lost(peer, conn); return;
+      }
       rosterBroadcast();
     }
     function incoming(peer, conn, msg) {
@@ -320,6 +331,8 @@
             Number.isSafeInteger(msg.sequence) && msg.sequence >= 0 && msg.sequence <= game.sequence, 'Ungültige Bestätigung');
           peer.lastAck = Math.max(peer.lastAck, msg.sequence);
         } else if (msg.type === 'action') actionResult(peer, conn, msg);
+        else if (msg.type === 'commit_ack' && conn.stage === 'commit' &&
+          msg.syncId === conn.syncId && msg.connectionEpoch === peer.epoch) rosterBroadcast();
         else if (msg.type === 'leave') abort('MATCH_ABORTED');
         else throw new Error('Unbekannter Nachrichtentyp');
       } catch (error) {
@@ -334,13 +347,18 @@
       else if (value === 'bad-message') report('Ungültige Netzwerknachricht verworfen');
     }
     function currentAttempt(peer, conn) {
-      return !stopped && checkDeadline() && peer.pending === conn && !peer.connected &&
-        peer.deadline && now() < peer.deadline;
+      if (stopped || !checkDeadline() || peer.pending !== conn || peer.connected ||
+          !peer.deadline || now() >= peer.deadline) return false;
+      if (conn.handshakeDeadline && now() >= conn.handshakeDeadline) {
+        failPending(peer, conn, 'HANDSHAKE_TIMEOUT'); return false;
+      }
+      return true;
     }
     async function challenge(peer, conn) {
       if (!currentAttempt(peer, conn) || conn.stage !== 'offered') return;
       conn.stage = 'challenge';
-      conn.timer = timer(() => failPending(peer, conn, 'HANDSHAKE_TIMEOUT'), handshakeMs);
+      conn.handshakeDeadline = Math.min(now() + handshakeMs, peer.deadline);
+      conn.timer = timer(() => failPending(peer, conn, 'HANDSHAKE_TIMEOUT'), conn.handshakeDeadline - now());
       try {
         assert(now() < peer.tokenExpires && peer.tokenHash, 'TOKEN_EXPIRED');
         conn.challenge = randomHex(32);
@@ -384,16 +402,18 @@
             syncId: conn.syncId, connectionEpoch: conn.epoch, view: stateApi.snapshotFor(game, peer.id),
             roster: roster(), mode, seats, lastRequestNo: peer.lastRequestNo, lastResult: peer.lastResult,
             historyTruncated: since + 1 < first, historyFromSequence: first,
-            eventCount: events.length, nextToken: token, deadline: peer.deadline }), 'SYNC_FAILED');
+            eventCount: events.length, nextToken: token }), 'SYNC_FAILED');
           for (let i = 0; i < events.length; i += 10)
             assert(send(conn, { type: 'rejoin_events', syncId: conn.syncId, events: events.slice(i,i+10) }), 'SYNC_FAILED');
           assert(send(conn, { type: 'rejoin_sync_end', syncId: conn.syncId }), 'SYNC_FAILED');
         } else if (msg.type === 'sync_ack') {
-          assert(conn.stage === 'sync' && msg.syncId === conn.syncId && msg.connectionEpoch === conn.epoch &&
+          assert(['sync','commit'].includes(conn.stage) && msg.syncId === conn.syncId && msg.connectionEpoch === conn.epoch &&
             msg.sequence === conn.sequence, 'SYNC_FAILED');
-          peer.tokenHash = peer.pendingHash; peer.pendingHash = null;
-          peer.tokenExpires = now() + tokenTtlMs; peer.lastAck = conn.sequence;
-          conn.stage = 'commit';
+          if (conn.stage === 'sync') {
+            peer.tokenHash = peer.pendingHash; peer.pendingHash = null;
+            peer.tokenExpires = now() + tokenTtlMs; peer.lastAck = conn.sequence;
+            conn.stage = 'commit';
+          }
           assert(send(conn, { type: 'rejoin_commit', syncId: conn.syncId, connectionEpoch: conn.epoch }), 'SYNC_FAILED');
         } else if (msg.type === 'commit_ack') {
           assert(conn.stage === 'commit' && msg.syncId === conn.syncId && msg.connectionEpoch === conn.epoch, 'SYNC_FAILED');
@@ -543,7 +563,10 @@
       if (link) link.close();
       persist(); schedule(); report('Verbindung verloren – Wieder verbinden'); notify();
     }
-    function sendAck(sequence) { send({ type: 'state_ack', matchId, connectionEpoch: epoch, sequence }); }
+    function sendAck(sequence) {
+      try { send({ type: 'state_ack', matchId, connectionEpoch: epoch, sequence }); }
+      catch (_) { disconnected(); }
+    }
     function maybeRetry() {
       if (!pendingAction || paused || connectionState !== 'CONNECTED' || !retryPending) return;
       retryPending = false;
@@ -597,7 +620,8 @@
             ready: p.ready === true, connected: p.connected === true }));
           mode = msg.mode; seats = msg.seats; paused = msg.paused === true;
           if (roster.some(p => p.id === id && p.connected)) {
-            connectionState = 'CONNECTED'; clearTimeout(deadlineTimer); deadline = msg.deadline || null;
+            connectionState = 'CONNECTED'; clearTimeout(deadlineTimer);
+            deadline = paused && Number.isFinite(msg.remainingMs) ? now() + Math.max(0, Math.min(graceMs, msg.remainingMs)) : null;
           }
           maybeRetry();
         } else if (msg.type === 'state') {
@@ -652,8 +676,9 @@
           persist(); // Store rotated token before ACK, including on reload.
           send({ type: 'sync_ack', syncId: sync.id, connectionEpoch: epoch, sequence: view.sequence });
         } else if (msg.type === 'rejoin_commit') {
-          assert(sync && msg.syncId === sync.id && msg.connectionEpoch === epoch && !commitId, 'SYNC_FAILED');
-          commitId = sync.id; sync = null;
+          assert(msg.connectionEpoch === epoch &&
+            ((sync && msg.syncId === sync.id && !commitId) || (commitId && msg.syncId === commitId)), 'SYNC_FAILED');
+          if (!commitId) { commitId = sync.id; sync = null; }
           send({ type: 'commit_ack', syncId: commitId, connectionEpoch: epoch });
         } else if (msg.type === 'error') report(String(msg.message).slice(0,160));
         else throw new Error('Unbekannter Nachrichtentyp');

@@ -96,3 +96,5 @@ lost ACK, pending retry, invalid proof, interrupted rotation, multiple guests, e
 host abort). Existing p2p-browser-smoke.cjs reloads the mobile viewport guest, exchanges
 a new offer/answer and completes the existing round. CI runs both. Do not mark the issue
 complete until CI passes; real cross-NAT/mobile testing remains a release gate.
+
+Additional regression cases: committed rotation rejects the old key; recovery after history eviction preserves current state and explicitly marks the gap; a transport send failure immediately pauses the host without rolling back a committed action. Handshake deadline is checked absolutely, and the guest countdown uses relative remaining time to avoid host/guest wall-clock skew.

@@ -450,3 +450,77 @@ test('rejoin deadline and token expiry are enforced; explicit host abort is term
   assert.equal(b.guests[0].getInfo().ended, true);
   assert.equal(b.guests[0].getInfo().endReason, 'HOST_ABORTED');
 });
+
+
+test('old credential is rejected after committed rotation, while the newest credential recovers', async t => {
+  const { net, host, guests, slots } = await recoveryFixture();
+  let guest = guests[0];
+  t.after(() => { host.close(); guest.close(); });
+  const welcome = net.transmitted.find(p => p.value.type === 'welcome').value;
+  net.drop(slots[0]); await tick();
+  guest = await resumeSeat(host, guest);
+  const firstRecovery = net.transmitted.find(p => p.value.type === 'rejoin_sync');
+  net.drop(firstRecovery.slotId); await tick();
+  const offer = await host.rejoinOffer(welcome.playerId);
+  const meta = JSON.parse(offer);
+  const stale = await Room.join({ code: offer, rules, cards, rtc: net.rtc,
+    recovery: { roomId: meta.roomId, playerId: meta.playerId, matchId: meta.matchId, token: welcome.token } });
+  await host.acceptAnswer(stale.answerCode); await tick();
+  assert.equal(stale.getInfo().connectionState, 'LOST');
+  assert.ok(!net.transmitted.some(p => p.slotId === meta.slotId && p.value.type === 'rejoin_sync'));
+  assert.equal(host.getInfo().paused, true);
+  net.drop(meta.slotId); stale.close(); await tick();
+  guest = await resumeSeat(host, guest);
+  assert.equal(host.getInfo().paused, false);
+});
+
+test('reload behind retained history restores private state and marks truncated chronicle', async t => {
+  const { net, host, guests, slots } = await recoveryFixture();
+  let guest = guests[0];
+  t.after(() => { host.close(); guest.close(); });
+  const welcome = net.transmitted.find(p => p.value.type === 'welcome').value;
+  let steps = 0;
+  while (host.getInfo().view.sequence < 190 && steps++ < 400) {
+    const v = host.getInfo().view;
+    if (v.phase === 'gameOver') break;
+    if (v.phase === 'roundOver') { host.nextRound(); await tick(); continue; }
+    const session = v.activePlayerIdx === 0 ? host : guest;
+    const myView = session.getInfo().view;
+    const hand = myView.players[v.activePlayerIdx].hand;
+    const command = v.phase === 'bidding' ? { type: 'SUBMIT_BID', bid: 0 } :
+      { type: 'PLAY_CARD', cardUid: hand[0] };
+    session.action(command); await tick();
+    assert.equal(host.getInfo().view.sequence, v.sequence + 1);
+  }
+  assert.ok(host.getInfo().history[0].sequence > 1, 'fixture must evict old history');
+  const expectedView = guest.getInfo().view;
+  net.drop(slots[0]); await tick();
+  const offer = await host.rejoinOffer(welcome.playerId);
+  const meta = JSON.parse(offer);
+  guest = await Room.join({ code: offer, rules, cards, rtc: net.rtc,
+    recovery: { roomId: meta.roomId, playerId: meta.playerId, matchId: meta.matchId, token: welcome.token } });
+  await host.acceptAnswer(guest.answerCode); await tick();
+  assert.equal(guest.getInfo().connectionState, 'CONNECTED');
+  assert.equal(guest.getInfo().historyTruncated, true);
+  assert.deepEqual(guest.getInfo().view, expectedView);
+  assert.deepEqual(guest.getInfo().history, host.getInfo().history);
+  assert.ok(guest.getInfo().history.length <= 180);
+});
+
+test('transport send failure pauses host immediately without rolling back a committed move', async t => {
+  const { net, host, guests, slots } = await recoveryFixture();
+  let guest = guests[0];
+  t.after(() => { host.close(); guest.close(); });
+  const before = host.getInfo().view.sequence;
+  net.filter((direction, msg) => {
+    if (direction === 'host-to-guest' && msg.type === 'state') throw new Error('simulated send failure');
+    return false;
+  });
+  host.action({ type: 'SUBMIT_BID', bid: 0 }); await tick();
+  assert.equal(host.getInfo().view.sequence, before + 1);
+  assert.equal(host.getInfo().paused, true);
+  net.drop(slots[0]); net.filter(() => false); await tick();
+  guest = await resumeSeat(host, guest);
+  assert.equal(guest.getInfo().view.sequence, before + 1);
+  assert.equal(host.getInfo().paused, false);
+});
