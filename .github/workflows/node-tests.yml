@@ -26,7 +26,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: |
-          for f in js/*.js js/core/*.js js/net/*.js; do node --check "$f"; done
+          for f in js/*.js js/core/*.js js/net/*.js sw.js precache-manifest.js; do node --check "$f"; done
+          node scripts/generate-precache.cjs --check
 
   browser-smoke:
     runs-on: ubuntu-latest
@@ -46,3 +47,4 @@ jobs:
           node tests/browser-smoke.cjs
           node tests/p2p-browser-smoke.cjs
           node tests/workspace-browser-smoke.cjs
+          node tests/pwa-browser-smoke.cjs

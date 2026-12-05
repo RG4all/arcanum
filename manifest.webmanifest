@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "ARCANUM – Tarot Browsergame",
+  "short_name": "ARCANUM",
+  "description": "Privates Tarot-Stichspiel gegen Bots und Freunde.",
+  "lang": "de",
+  "start_url": "./arcanum_tarot_browsergame_codex.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#161323",
+  "theme_color": "#161323",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
