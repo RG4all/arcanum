@@ -64,7 +64,10 @@ async function run(){
     const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'allow'});
     let page=await context.newPage();
     await page.goto(url,{waitUntil:'domcontentloaded'});
-    await page.evaluate(()=>navigator.serviceWorker.ready);
+    await page.waitForFunction(async()=> {
+      const r=await navigator.serviceWorker.getRegistration();
+      return r&&r.active&&r.active.state==='activated';
+    },null,{timeout:30000});
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>navigator.serviceWorker.controller&&window.GameEngine);
     assert.equal(await page.locator('meta[name=version]').getAttribute('content'),original.version);
@@ -118,7 +121,12 @@ async function run(){
     // Complete new release waits rather than forcibly replacing an old client.
     variant='new';
     await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});
-    await page.waitForFunction(async()=>Boolean((await navigator.serviceWorker.getRegistration()).waiting),null,{timeout:30000});
+    await page.waitForFunction(async({id,count})=>{
+      const r=await navigator.serviceWorker.getRegistration();
+      if(!r||!r.waiting||r.waiting.state!=='installed')return false;
+      const keys=(await caches.keys()).filter(k=>k.endsWith(id));
+      return keys.length===1&&(await (await caches.open(keys[0])).keys()).length===count;
+    },{id:next.id,count:original.assets.length},{timeout:30000});
     assert.equal(await page.locator('meta[name=version]').getAttribute('content'),original.version);
     assert.equal((await checkCache(page,next.id)).length,2);
     // Poll activation from a non-controlled same-origin page to avoid keeping old client alive.

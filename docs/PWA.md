@@ -20,7 +20,9 @@ funktioniert offline. WebRTC kann ohne erreichbare Gegenstelle nicht spielen.
 - Git-Blob-SHA-1 prüft die exakten ausgelieferten Bytes (Release-Konsistenz,
   keine Signatur oder zusätzliche kryptografische Vertrauensgarantie).
 - Cache-Name enthält Deployment-Scope, Version und Manifest-ID. Installation
-  prüft jeden Download; ein fehlendes/falsches Asset verwirft den neuen Cache.
+  prüft zunächst jeden Download im Arbeitsspeicher; erst danach wird der neue
+  Cache geschrieben. Ein fehlendes/falsches Asset erzeugt keinen persistenten
+  Teilcache.
 - Der Browser aktiviert einen neuen Worker erst, wenn alte kontrollierte Clients
   geschlossen sind. Kein skipWaiting/clients.claim, keine automatische Unterbrechung.
 - Aktivierung prüft Vollständigkeit und löscht nur alte ARCANUM-Caches desselben

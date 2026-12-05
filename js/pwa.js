@@ -10,7 +10,8 @@
       status('Offline-Installation benötigt HTTPS oder localhost.'); return;
     }
     try {
-      const registration = await navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' });
+      const registration = await navigator.serviceWorker.getRegistration('./') ||
+        await navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' });
       function updateStatus() {
         if (registration.waiting && navigator.serviceWorker.controller)
           status('Update bereit. Alle ARCANUM-Fenster nach Partierende schließen und erneut öffnen.');
@@ -29,8 +30,8 @@
       registration.addEventListener('updatefound', () => watch(registration.installing));
       navigator.serviceWorker.addEventListener('controllerchange', updateStatus);
       watch(registration.installing); updateStatus();
-      // Browser also performs its normal update checks; failure keeps current release.
-      if (navigator.onLine) registration.update().catch(() => {});
+      // Normal browser navigation update checks are sufficient; do not start a
+      // second competing install from an old controlled client on every reload.
     } catch (_) { status('Offline-Installation derzeit nicht verfügbar.'); }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, { once: true });

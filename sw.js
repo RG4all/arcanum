@@ -27,18 +27,21 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     // ID includes manifest content: never overwrite the cache of a different release.
     const exists = (await caches.keys()).includes(cacheName);
+    if (exists && await complete(await caches.open(cacheName))) return;
+    // Stage verified responses in memory. A failed download never creates a
+    // partial persistent cache, even when a corrected deployment has the same ID.
+    const verified = [];
+    for (const [url, sha] of assets) {
+      const response = await fetch(url, { cache: 'no-store', credentials: 'same-origin', redirect: 'error' });
+      if (!response.ok || response.type === 'opaque' || await contentHash(response.clone()) !== sha)
+        throw new Error('Unvollständiges Release: ' + new URL(url).pathname);
+      verified.push([url, response]);
+    }
     const cache = await caches.open(cacheName);
     try {
-      if (exists && await complete(cache)) return;
-      for (const [url, sha] of assets) {
-        const response = await fetch(url, { cache: 'no-store', credentials: 'same-origin', redirect: 'error' });
-        if (!response.ok || response.type === 'opaque' || await contentHash(response.clone()) !== sha)
-          throw new Error('Unvollständiges Release: ' + new URL(url).pathname);
-        await cache.put(url, response);
-      }
+      for (const [url,response] of verified) await cache.put(url,response);
       if (!await complete(cache)) throw new Error('Release-Cache unvollständig');
     } catch (error) {
-      // Do not touch the previous active release. Never activate a partial cache.
       if (!exists) await caches.delete(cacheName);
       throw error;
     }
