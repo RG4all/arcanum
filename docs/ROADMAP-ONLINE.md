@@ -74,3 +74,7 @@ Wichtige Kennzahlen (noch keine erfundenen Schwellenwerte): Anteil erfolgreicher
 **Epic D – Monetarisierung und Recht:** Rechtekette aller Assets, GPL-/ISC-Klärung, Zahlungs- und Datenschutzkonzept, kosmetischer Shop erst nach Freigabe.
 
 **Produktions-Gate:** Ein lokaler Chromium-WebRTC-Test beweist keine öffentliche NAT-Erreichbarkeit und keine Betrugssicherheit. Reale Cross-NAT- und Endgeräteprüfungen bleiben vor öffentlicher Freigabe zwingend.
+
+### P1 implementation note — Issue #18
+
+The feature branch implements manual serverless Rejoin, reserved seats, rotating credentials, private snapshots and public replay, an idempotency ledger and recovery UI. Acceptance requires successful Node and Chromium CI; real cross-NAT/mobile testing remains a separate release gate. See [REJOIN-PROTOCOL.md](REJOIN-PROTOCOL.md).

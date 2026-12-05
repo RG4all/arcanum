@@ -15,6 +15,7 @@
   let pending = false;
   let lastSequence = -1;
   let lastLogRoom = null;
+  let recoveryBusy = false;
   const renderedEvents = new Set();
 
   const el = id => document.getElementById(id);
@@ -171,7 +172,7 @@
       el('online-trick').appendChild(block);
     });
     clear('online-bids');
-    const myTurn = active() && !info.ended;
+    const myTurn = active() && !info.ended && !info.paused && !info.pendingAction;
     show('online-bid-panel', view.phase === 'bidding');
     if (view.phase === 'bidding') {
       const max = Rules.cardsPerPlayer(view.mode, view.round, view.players.length);
@@ -196,7 +197,7 @@
     show('online-priestess', view.phase === 'priestess');
     if (view.phase === 'priestess') {
       const chosen = view.players.find(p => p.id === info.playerId);
-      const isChoosing = !info.ended && chosen && view.pendingPriestess &&
+      const isChoosing = !info.ended && !info.paused && !info.pendingAction && !pending && chosen && view.pendingPriestess &&
         view.pendingPriestess.playerId === info.playerId;
       const max = Rules.cardsPerPlayer(view.mode, view.round, view.players.length);
       el('online-priestess-minus').disabled = !isChoosing || chosen.bid <= 0;
@@ -207,7 +208,7 @@
       rosterName(p.playerId) + ': ' + (p.points >= 0 ? '+' : '') + p.points +
       ' · Gesamt ' + p.score));
     show('online-score-panel', view.phase === 'roundOver' || view.phase === 'gameOver');
-    show('online-next', info.role === 'host' && view.phase === 'roundOver' && !info.ended);
+    show('online-next', info.role === 'host' && view.phase === 'roundOver' && !info.ended && !info.paused);
     renderLog();
   }
   function renderLog() {
@@ -221,6 +222,11 @@
       container.replaceChildren();
     }
     const wasAtBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 80;
+    const desired = history.map(e => e.sequence + ':' + e.eventIndex);
+    const oldKeys = [...renderedEvents];
+    if (oldKeys.some((key, index) => desired[index] !== key)) {
+      renderedEvents.clear(); container.replaceChildren();
+    }
     for (const event of history) {
       const key = event.sequence + ':' + event.eventIndex;
       if (renderedEvents.has(key)) continue;
@@ -244,6 +250,41 @@
     while (container.children.length > 180) container.firstElementChild.remove();
     if (wasAtBottom) container.scrollTop = container.scrollHeight;
   }
+  function renderRecovery() {
+    const host = info && info.role === 'host';
+    const guest = info && info.role === 'guest';
+    const recovering = info && !info.ended && (info.paused || info.connectionState === 'LOST');
+    const missing = host && recovering ? info.roster.filter(p => p.id !== 'host' && !p.connected) : [];
+    show('online-rejoin-panel', Boolean(recovering || (info && info.ended)));
+    show('online-rejoin-host', Boolean(missing.length));
+    show('online-rejoin-guest', Boolean(guest && recovering && info.connectionState === 'LOST'));
+    const selector = el('online-rejoin-seat');
+    const previous = selector.value;
+    selector.replaceChildren();
+    for (const p of missing || []) {
+      const option = document.createElement('option');
+      option.value = p.id; option.textContent = p.name; selector.appendChild(option);
+    }
+    if ([...selector.options].some(o => o.value === previous)) selector.value = previous;
+    el('online-rejoin-offer').disabled = recoveryBusy || !missing.length;
+    el('online-rejoin-join').disabled = recoveryBusy;
+    el('online-rejoin-accept').disabled = recoveryBusy;
+    const state = info && info.connectionState;
+    text('online-rejoin-status', !info ? '' : info.ended ? 'Partie nicht wiederherstellbar · ' + (info.endReason || 'Abgebrochen') :
+      state === 'LOST' ? 'Verbindung verloren. Dein Sitz bleibt reserviert.' :
+      state === 'AUTHENTICATING' ? 'Sitzidentität wird geprüft …' :
+      state === 'SYNCING' ? 'Spielstand und Chronik werden synchronisiert …' :
+      state === 'SIGNALING' ? 'Wieder verbinden: Antwort an den Host senden.' :
+      recovering ? 'Partie pausiert. Warte auf alle getrennten Spieler.' : '');
+    if (info && info.historyTruncated) text('online-rejoin-history', 'Ältere Ereignisse fehlen; der aktuelle Spielstand ist vollständig.');
+    else text('online-rejoin-history', '');
+    updateRecoveryClock();
+  }
+  function updateRecoveryClock() {
+    const remaining = info && info.paused && info.deadline ? Math.max(0, Math.ceil((info.deadline - Date.now()) / 1000)) : null;
+    text('online-rejoin-clock', remaining === null ? '' :
+      'Restzeit: ' + Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0'));
+  }
   function render() {
     const isHost = info && info.role === 'host';
     const isGuest = info && info.role === 'guest';
@@ -257,7 +298,7 @@
     const ready = isGuest && info.roster.find(p => p.id === info.playerId)?.ready;
     text('online-ready', ready ? 'Nicht bereit' : 'Bereit');
     text('online-connection', !info ? 'Noch keine Verbindung' :
-      info.ended ? 'Verbindung beendet' : info.started ? 'Partie aktiv' :
+      info.ended ? 'Partie nicht wiederherstellbar' : info.paused ? 'Verbindung verloren · Partie pausiert' : info.started ? 'Partie aktiv' :
       (isHost ? 'Raum ' + info.roomId.slice(0, 8) : 'Mit Host verbinden') +
       ' · ' + info.roster.filter(p => p.connected).length + '/' + info.seats + ' verbunden');
     clear('online-roster');
@@ -268,10 +309,13 @@
       pending = false;
       lastSequence = info.view.sequence;
     }
+    renderRecovery();
     renderTable();
   }
   function changed(value) {
+    const restored = info && info.roomId === value.roomId && info.paused && !value.paused && !value.ended && value.started;
     info = value;
+    if (restored) message('Partie wiederhergestellt. Alle Spieler sind wieder verbunden.');
     render();
   }
   function fault(error) { message(typeof error === 'string' ? error : error.message); render(); }
@@ -310,16 +354,39 @@
       onChange: changed, onError: fault, onDiagnostic: iceDiagnostic };
   }
   function act(command) {
-    if (!session || !info || !info.view || info.ended || pending) return;
+    if (!session || !info || !info.view || info.ended || info.paused || info.pendingAction || pending) return;
     try {
       pending = true;
       session.action(command);
-      if (info.role === 'host') pending = false;
+      pending = false; // Guest coordinator owns the pending request across disconnects.
       render();
     } catch (error) { fault(error); }
   }
   function install() {
     if (!el('online-lobby')) return;
+    setInterval(updateRecoveryClock, 1000);
+    async function recoverAction(fn) {
+      if (recoveryBusy) return;
+      recoveryBusy = true; render();
+      try { await fn(); } catch (error) { fault(error); }
+      finally { recoveryBusy = false; render(); }
+    }
+    el('online-rejoin-offer').addEventListener('click', () => recoverAction(async () => {
+      if (!session || !info || info.role !== 'host') throw new Error('Host-Raum fehlt');
+      el('online-output').value = await session.rejoinOffer(el('online-rejoin-seat').value);
+      message('Rejoin-Einladung ausschließlich an den ursprünglichen Gast senden.');
+    }));
+    el('online-rejoin-accept').addEventListener('click', () => recoverAction(async () => {
+      if (!session || !info || info.role !== 'host') throw new Error('Host-Raum fehlt');
+      await session.acceptAnswer(el('online-input').value);
+      message('Rejoin-Antwort übernommen. Identität und Spielstand werden geprüft.');
+    }));
+    el('online-rejoin-join').addEventListener('click', () => recoverAction(async () => {
+      if (!session || !info || info.role !== 'guest') throw new Error('Gast-Sitz fehlt');
+      session = await session.rejoin(el('online-input').value);
+      el('online-output').value = session.answerCode;
+      message('Neue Antwort kopieren und an den Host senden.');
+    }));
     el('online-create').addEventListener('click', () => guarded(async () => {
       if (session) session.close();
       lastSequence = -1;
@@ -339,9 +406,15 @@
       render();
     }));
     el('online-join').addEventListener('click', () => guarded(async () => {
-      if (session) session.close();
-      lastSequence = -1;
-      session = await Room.join({ ...options(), code: el('online-input').value });
+      const code = el('online-input').value;
+      const signal = root.ArcanumRTC.signal(code, 'offer');
+      if (signal.rejoin === true && session && info && info.role === 'guest' && !info.ended) {
+        session = await session.rejoin(code);
+      } else {
+        if (session) session.close();
+        lastSequence = -1;
+        session = await Room.join({ ...options(), code });
+      }
       el('online-output').value = session.answerCode;
       message('Antwort kopieren und an den Host senden. Dort „Antwort übernehmen“ wählen.');
       render();

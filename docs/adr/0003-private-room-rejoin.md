@@ -1,0 +1,15 @@
+# ADR 0003: Private room recovery without a backend
+
+Status: proposed implementation, pending CI and review.
+
+We retain the authoritative game state in the host tab, reserve the disconnected seat,
+and separate player identity from the transport attempt. Rejoin uses mutually verified
+HMAC challenge proofs with rotating 256-bit credentials, host deadlines, fresh WebRTC
+SDP exchange, private projection and public-only history replay. The guest command
+ledger uses stable request/command IDs and host state sequences. Game core rules remain
+unchanged. No host migration, cloud persistence or mandatory service is introduced.
+
+See [REJOIN-PROTOCOL.md](../REJOIN-PROTOCOL.md) for wire flow, security assumptions,
+timeout behavior, UI and test scope. The limitation is manual signaling and reliance on
+host memory; alternatives (account backend, distributed state, TURN-only service) are
+out of P1 scope.

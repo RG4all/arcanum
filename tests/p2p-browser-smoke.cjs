@@ -68,6 +68,36 @@ async function run() {
     assert.ok(!('seed' in g) && !('rngState' in g));
     assert.ok(!('hand' in g.players[0]));
 
+    // Real DataChannel recovery after guest reload, using the same browser sessionStorage.
+    const originalSeat = (await info(guest)).playerId;
+    await guest.reload({ waitUntil: 'domcontentloaded' });
+    await guest.waitForFunction(() => window.ArcanumOnline && window.GameEngine);
+    await guest.locator('#mobile-nav-toggle').click();
+    await guest.locator('#tab-nav-multiplayer').click();
+    await guest.locator('#online-stun').uncheck();
+    await host.waitForFunction(() => window.ArcanumOnline.getInfo()?.paused === true, null, { timeout: 60000 });
+    assert.equal((await info(host)).ended, false);
+    await host.locator('#online-rejoin-seat').selectOption(originalSeat);
+    await host.locator('#online-rejoin-offer').click();
+    await host.waitForFunction(() => {
+      try { return JSON.parse(document.getElementById('online-output').value).rejoin === true; } catch (_) { return false; }
+    }, null, { timeout: 30000 });
+    const recoveryOffer = await host.locator('#online-output').inputValue();
+    await guest.locator('#online-input').fill(recoveryOffer);
+    await guest.locator('#online-join').click();
+    await guest.waitForFunction(() => document.getElementById('online-output').value.includes('"kind":"answer"'), null, { timeout: 30000 });
+    await host.locator('#online-input').fill(await guest.locator('#online-output').inputValue());
+    await host.locator('#online-rejoin-accept').click();
+    await guest.waitForFunction(() => {
+      const s = window.ArcanumOnline.getInfo();
+      return s && s.connectionState === 'CONNECTED' && s.view && !s.paused;
+    }, null, { timeout: 30000 });
+    await host.waitForFunction(() => window.ArcanumOnline.getInfo()?.paused === false);
+    const recovered = await info(guest);
+    assert.equal(recovered.playerId, originalSeat);
+    assert.deepEqual(recovered.view, g);
+    assert.deepEqual(recovered.history, (await info(host)).history);
+
     let steps = 0;
     while ((await info(host)).view.phase !== 'roundOver' && steps < 40) {
       const before = (await info(host)).view;

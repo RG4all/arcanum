@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased – Private P2P Rejoin (Issue #18)
+
+- Host pauses a running match when a guest disconnects; the original seat is reserved for 180 seconds.
+- New manual Offer/Answer exchange, HMAC-SHA-256 proof of the 256-bit rejoin credential, two-phase credential rotation and stale-connection fencing.
+- Recipient-specific recovery snapshot, bounded public event replay, command acknowledgements and idempotent request ledger.
+- Recovery controls and status in the multiplayer workspace, same-tab guest reload support using sessionStorage.
+- Node recovery simulations and real Chromium guest-reload scenario added to existing CI. No game-rule changes or mandatory backend.
+
 ## 0.7.2-beta.1 – 2026-11-24
 
 ### Regelwerk und Erklärung (RULESET_VERSION 0.6.2)

@@ -164,6 +164,23 @@
                     <div id="online-guest-actions" class="online-actions" hidden>
                         <button id="online-ready" type="button" class="start-ritual-button" disabled>Bereit</button>
                     </div>
+                    <div id="online-rejoin-panel" class="online-rejoin-panel" hidden>
+                        <p id="online-rejoin-status" role="status" aria-live="polite"></p>
+                        <p id="online-rejoin-clock" aria-label="Verbleibende Wiederaufnahmezeit"></p>
+                        <div id="online-rejoin-host" class="online-actions" hidden>
+                            <label for="online-rejoin-seat">Getrennter Spieler
+                                <select id="online-rejoin-seat"></select>
+                            </label>
+                            <button id="online-rejoin-offer" type="button" class="ghost-button">Rejoin-Code erzeugen</button>
+                            <button id="online-rejoin-accept" type="button" class="ghost-button">Rejoin-Antwort übernehmen</button>
+                        </div>
+                        <div id="online-rejoin-guest" class="online-actions" hidden>
+                            <button id="online-rejoin-join" type="button" class="ghost-button">Wieder verbinden</button>
+                        </div>
+                        <p class="online-help">Rejoin-Code und Antwort wie bei der Einladung über einen vertrauenswürdigen Kanal austauschen.
+                            Nach einem Reload des Gast-Tabs den Rejoin-Code einfügen und „Einladung beitreten“ wählen. Der Host-Tab muss geöffnet bleiben.</p>
+                    </div>
+                    <p id="online-rejoin-history" class="online-help" role="status"></p>
                     <p id="online-connection" class="online-connection" role="status">Noch keine Verbindung</p>
                     <p id="online-message" class="online-message" role="status" aria-live="polite"></p>
                     <p id="online-ice-diagnostics" class="online-ice-diagnostics" role="status" aria-live="polite">ICE-Diagnose erscheint nach dem Verbindungstest.</p>
