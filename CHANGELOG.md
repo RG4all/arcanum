@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased – Private P2P Rejoin (Issue #18)
+## 0.7.2-beta.2 – 2026-12-06
+
+### Automatisierte Standard-Multiplayer-QA (#17)
+- Browser-Matrix: 2/3/6 getrennte Chromium-Kontexte, vollständige Standard-Runden, gleiche öffentliche Zustände/Chronik/HUD-Werte und private Handkarten.
+- Testinstrumentierung verzögert Anwendungsnachrichten, verwirft eine ausgewählte Aktion und löst Gast-Reload/Rejoin aus; keine Behauptung realer IP-Paketverluste oder Cross-NAT-Tests.
+- Deterministische vollständige Standard-Partien und gezielte Reducer-Projektionstests für Effekte; anonymisierte öffentliche HUD-Screenshots und JSON-Berichte.
+- Physische Geräte/NAT/Installation separat in #24, PWA #19 bleibt offen. Private Beta, keine Stable-/kommerzielle Freigabe. Regelwerk 0.6.2 unverändert.
+
+### Private P2P Rejoin (Issue #18)
 
 - Host pauses a running match when a guest disconnects; the original seat is reserved for 180 seconds.
 - New manual Offer/Answer exchange, HMAC-SHA-256 proof of the 256-bit rejoin credential, two-phase credential rotation and stale-connection fencing.

@@ -375,3 +375,7 @@ Die Anwendung besitzt vier zugängliche Panels unter `js/workspace-tabs.js`: **L
 **Öffentliche Chronik:** `ArcanumGameReducer.publicEvents()` entfernt bei `CardPlayed.hidden` die verdeckte UID. Der Host speichert höchstens 180 freigegebene Events im Arbeitsspeicher und überträgt an Gäste ausschließlich neue `events` zusammen mit dem per Empfänger projizierten `view`; die Sequenz muss übereinstimmen. Die Gäste bauen daraus ihr lokales Protokoll auf. Der Formatierer `js/net/match-presentation.js` erzeugt sichere textuelle Ereigniszeilen. **Keine geheime Hand, kein Seed, keine vorherige Mondidentität und keine dauerhafte Speicherung.**
 
 **HUD:** `js/net/online-ui.js` rendert aus `view.players` pro Sitz ein eigenes Karten- und Karma-Summary sowie eine inkrementell ergänzte Chronik. Scores kommen unverändert aus den bestehenden Reducer-States. Keine unabhängige Berechnung im Browser-HUD.
+
+## 0.7.2-beta.2 – Standard-Multiplayer-QA
+
+Die Node-Suite prüft deterministische vollständige Partien und feste Effekt-Fixtures über Reducer und empfängerbezogene Snapshots. Die separate Chromium-Matrix nutzt echte lokale WebRTC-DataChannels, je Sitz einen Browserkontext und UI-Aktionen, inklusive Gast-Reload und kontrolliert verzögerter/verlorener Anwendungsnachrichten. Produktionscode erhält keine Test-Backdoor. Artefakte enthalten nur öffentliche HUD-/Chronik-Informationen. [QA-Spezifikation](MULTIPLAYER-QA.md); physische Abnahme separat #24, keine Stable-Freigabe.

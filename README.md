@@ -1,6 +1,12 @@
 # Arcanum
 
-**Version 0.7.2-beta.1** · Browser-Beta
+**Version 0.7.2-beta.2** · Browser-Beta
+
+## 0.7.2-beta.2 – private Beta: automatisierte Multiplayer-Abnahme
+
+Standard-QA prüft 2, 3 und 6 unabhängige Chromium-Browserkontexte mit vollständigen Runden, HUD-/Chronik-Gleichheit, privaten Projektionen, verzögerten/verlorenen Anwendungsnachrichten und Rejoin. Reproduzierbare Node-Simulationen ergänzen die gezielten Karteneffekte und mehrere vollständige Partien. Kein eigener Server, keine Stable-Freigabe.
+
+Physische Geräte, unterschiedliche Internetprovider/NATs und native PWA-Installation sind ein separates [P0-Release-Gate (#24)](https://github.com/RG4all/arcanum/issues/24). Siehe [QA-Spezifikation](docs/MULTIPLAYER-QA.md) und [Realgeräte-Protokoll](docs/REAL-DEVICE-QA.md). PWA (#19) und Rechtefreigabe (#20) sind separate offene Arbeiten.
 
 ## Verbesserter Standard-Modus und Multiplayer-HUD (0.7.2-beta.1)
 
@@ -48,7 +54,7 @@ Die private P2P-Partie ist **ungewertet**: Der Host besitzt alle Karten und kann
 
 ## Multiplayer-Core (0.7.0-beta.1)
 
-Die Browser-Engine verwendet über `js/core/legacy-adapter.js` einen DOM-freien Reducer für Spielzustandsübergänge. Menschliche und Bot-Aktionen laufen über dieselbe Command-Validierung. Der bisherige Spielmodus gegen Bots bleibt erhalten; **es gibt noch keine Netzwerkverbindung, Lobby oder PWA-Installation**.
+Die Browser-Engine verwendet über `js/core/legacy-adapter.js` einen DOM-freien Reducer für Spielzustandsübergänge. Menschliche und Bot-Aktionen laufen über dieselbe Command-Validierung. Der bisherige Spielmodus gegen Bots bleibt erhalten; **die damalige Core-Migration war noch ohne Netzwerkverbindung, Lobby und PWA-Installation**.
 
 - Entscheidungen: [ADR 0001](docs/adr/0001-multiplayer-architecture.md) (Hybrid-P2P) und [ADR 0002](docs/adr/0002-multiplayer-core-migration.md) (Core-Migration).
 - Kernmodule: `js/core/game-state.js`, `game-commands.js`, `game-reducer.js`.
