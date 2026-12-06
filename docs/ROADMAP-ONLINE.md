@@ -78,3 +78,11 @@ Wichtige Kennzahlen (noch keine erfundenen Schwellenwerte): Anteil erfolgreicher
 ### P1 implementation note — Issue #18
 
 The feature branch implements manual serverless Rejoin, reserved seats, rotating credentials, private snapshots and public replay, an idempotency ledger and recovery UI. Acceptance requires successful Node and Chromium CI; real cross-NAT/mobile testing remains a separate release gate. See [REJOIN-PROTOCOL.md](REJOIN-PROTOCOL.md).
+
+## 0.7.2-beta.2 – P0-QA aufgeteilt (2026-12-06)
+
+- #17: automatisierte Standard-QA, Node und unabhängige Chromium-Kontexte 2/3/6, Rejoin, öffentliche Synchronität und Datenschutz. Abschluss nur bei grüner CI.
+- #24: physische Geräte, reale Provider/NATs, STUN/TURN und native PWA-Installation; **offenes Release-Gate**. Kein Stable-/Produktionsrelease.
+- #19: separate PWA-Beta-Entwicklung, Merge erst bei grüner PWA-CI.
+- #20: technische Lizenzinventur gemergt, Rechtefreigabe offen.
+- [MULTIPLAYER-QA.md](MULTIPLAYER-QA.md), [REAL-DEVICE-QA.md](REAL-DEVICE-QA.md). Keine verpflichtenden Serverkosten.

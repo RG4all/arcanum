@@ -98,3 +98,7 @@ a new offer/answer and completes the existing round. CI runs both. Do not mark t
 complete until CI passes; real cross-NAT/mobile testing remains a release gate.
 
 Additional regression cases: committed rotation rejects the old key; recovery after history eviction preserves current state and explicitly marks the gap; a transport send failure immediately pauses the host without rolling back a committed action. Handshake deadline is checked absolutely, and the guest countdown uses relative remaining time to avoid host/guest wall-clock skew.
+
+### Follow-up QA (#17)
+
+Standard browser coverage exercises 2/3/6 seats, delayed and deliberately omitted application actions, guest reload, pending-request reconciliation and public HUD/history parity. It does not emulate real NAT traversal. Physical release gate: #24. See [MULTIPLAYER-QA.md](MULTIPLAYER-QA.md).

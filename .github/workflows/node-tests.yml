@@ -46,3 +46,32 @@ jobs:
           node tests/browser-smoke.cjs
           node tests/p2p-browser-smoke.cjs
           node tests/workspace-browser-smoke.cjs
+
+
+  standard-multiplayer-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        seats: [2, 3, 6]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium
+      - name: Standard multiplayer QA (${{ matrix.seats }} seats)
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/arcanum-qa-server.log 2>&1 &
+          node tests/standard-multiplayer-browser-qa.cjs ${{ matrix.seats }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: standard-qa-${{ matrix.seats }}-seats
+          path: qa-artifacts/
+          if-no-files-found: warn
+          retention-days: 14

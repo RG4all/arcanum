@@ -64,3 +64,7 @@
 ## Private room Rejoin (Issue #18)
 
 Implemented on `feat/18-private-room-rejoin`: reserved seats, bounded recovery deadline, HMAC challenge, two-phase credential rotation, generation/connection fencing, public event replay and request ledger. The existing deterministic game core remains unchanged. Node simulation and the Chromium reload scenario are included in CI; test results must be verified before release.
+
+## 0.7.2-beta.2: Standard-QA (#17)
+
+Browser-Matrix 2/3/6 mit echten lokalen WebRTC-Kanälen, privaten Ansichten, öffentlichem HUD/History-Vergleich nach jedem Zug und unterbrochenem Gast-Command mit Rejoin. Reproduzierbare Core-Tests für Spezialeffekte und komplette Standard-Partien. Physische Abnahme und Cross-NAT in #24, getrennt von automatisiertem Nachweis. PWA #19 bleibt unabhängig. CI entscheidet über Merge.

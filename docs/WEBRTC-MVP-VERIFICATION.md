@@ -16,7 +16,7 @@ Bis zu sechs Menschen spielen privat und ungewertet über direkte WebRTC-DataCha
 5. Gäste melden READY; nur bei vollständig besetzter, verbundener und bereiter Lobby startet der Host.
 6. Host erzeugt den deterministischen Spielzustand und sendet jedem Teilnehmer einen **empfängerspezifischen Snapshot**.
 7. Aktionen SUBMIT_BID, PLAY_CARD und CHOOSE_PRIESTESS werden vom Host um Spieler-ID und globale Sequenz ergänzt und durch den bestehenden Reducer validiert. Der Host allein kann NEXT_ROUND auslösen.
-8. Nach jeder gültigen Aktion erhalten Gäste neue eigene Snapshots. Disconnect beendet die laufende Partie; Reconnect und Host-Migration existieren noch nicht.
+8. Nach jeder gültigen Aktion erhalten Gäste neue eigene Snapshots. Seit Rejoin (#18) pausiert ein Disconnect die Partie; derselbe Sitz kann mit neuem Kanal innerhalb der Frist wiederhergestellt werden. Host-Migration bleibt ausgeschlossen.
 
 ## Sicherheits- und Datenschutzgrenzen
 
@@ -74,3 +74,7 @@ Die Lobby zeigt beim Generieren/Importieren des Offer/Answer-Codes die ermittelt
 Bei jeder gültigen Reducer-Transaktion sendet der Host den **empfängerspezifischen State-Snapshot** zusammen mit den zugehörigen öffentlichen, sequenzierten Events. Host und Gäste führen ein auf 180 Einträge begrenztes Protokoll nur im Speicher; neue Mitglieder können während einer laufenden Partie nicht beitreten. Bei `CardPlayed.hidden` enthält das Ereignis keine Karten-UID; erst `TrickResolved` darf nach Stichabschluss die Mondkarte öffentlich zeigen. Zustand, Event-Sequenz und die angezeigten Karma-/Stichzahlen werden in den Tests abgeglichen.
 
 Das HUD zeigt pro Spieler Name, Zugstatus, Vision, Stiche, Karma und verbleibende Karten. Die bewusste Grenze bleibt: **kein serverautoritatives Ranked-Spiel**. Ohne TURN kann ein Cross-NAT-Spiel trotz erfolgreicher STUN-Ermittlung scheitern.
+
+## Ergänzung 0.7.2-beta.2
+
+Standard-Browser-Matrix 2/3/6 und kontrollierte Nachrichtenfehler siehe [MULTIPLAYER-QA.md](MULTIPLAYER-QA.md). Nur lokale Browserkontexte, STUN aus, keine externe TURN-Abhängigkeit. Die reale ICE-/NAT-Abnahme bleibt separat in #24; [Testprotokoll](REAL-DEVICE-QA.md). Historische Angaben oben beziehen sich auf den ursprünglichen MVP.
