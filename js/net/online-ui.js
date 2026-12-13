@@ -317,7 +317,7 @@
     show('online-link-share',Boolean(autoHost && automatic.url && !info?.started && !info?.ended));
     el('online-link-create').disabled=Boolean(automatic || (info?.started&&!info?.ended));
     el('online-link-join').disabled=Boolean(automatic || (info?.started&&!info?.ended));
-    show('online-manual-fields',!automatic || el('online-manual-toggle').checked);
+    show('online-manual-fields',!automatic || el('online-manual-toggle').checked || Boolean(info?.paused));
     show('online-invite',!automatic || el('online-manual-toggle').checked);
     show('online-accept',!automatic || el('online-manual-toggle').checked);
   }
@@ -395,6 +395,9 @@
     const owner=a.owner;
     if(a.role==='host'&&owner){
       for(const job of a.jobs.values())if(job.code)try{owner.cancelInvite(job.code);}catch(_){}
+    }
+    if(a.role==='guest'&&a.owner&&info?.connectionState!=='CONNECTED'){
+      a.owner.close();if(session===a.owner){session=null;info=null;}
     }
     stopAutomatic();
     text('online-link-status',detail+' · Manuelle Verbindung weiterhin möglich.');
@@ -482,7 +485,7 @@
           a.received=true;
           try{
             const guest=await Room.join({...opts,code:m.code,
-              onChange:value=>{if(current(a))changed(value);}});
+              onChange:value=>{if(current(a)||session===a.owner)changed(value);}});
             if(!current(a)){guest.close();return;}
             session=guest;a.owner=guest;
             a.relay.send({type:'answer',code:guest.answerCode});render();
@@ -492,7 +495,7 @@
       a.relay=relay;
       a.timer=setTimeout(()=>{
         if(current(a)&&info?.connectionState!=='CONNECTED'){
-          a.owner?.close();relayFailure(a,'WebRTC-Zeitlimit (STUN/TURN prüfen)');
+          relayFailure(a,'WebRTC-Zeitlimit (STUN/TURN prüfen)');
         }
       },90000);
     }catch(error){relayFailure(a,error.message);}
@@ -561,8 +564,8 @@
     }));
     el('online-join').addEventListener('click', () => guarded(async () => {
       const code = el('online-input').value;
-      stopAutomatic();
       const signal = root.ArcanumRTC.signal(code, 'offer');
+      stopAutomatic();
       if (signal.rejoin === true && session && info && info.role === 'guest' && !info.ended) {
         session = await session.rejoin(code);
       } else {

@@ -20,7 +20,7 @@ function signal(value,kind){
 }
 export class Relay {
   constructor(room,sockets){this.room=room;this.sockets=sockets;}
-  records(){return this.sockets().map(ws=>[ws,ws.deserializeAttachment()]).filter(([,a])=>a);}
+  records(){return this.sockets().map(ws=>[ws,ws.deserializeAttachment()]).filter(([ws,a])=>a&&ws.readyState===1);}
   host(){return this.records().find(([,a])=>a.role==='host');}
   async receive(ws,raw){
     const a=ws.deserializeAttachment();

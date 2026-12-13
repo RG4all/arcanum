@@ -39,3 +39,11 @@ in öffentlichen Nachweisen.
 Fehler als reproduzierbares Bug-Issue dokumentieren. #24 erst nach realer
 Abnahme schließen. Automatisierte #17-CI ist kein Ersatz. Keine verpflichtenden
 eigenen Serverkosten. Keine Stable-Freigabe.
+
+## Einladung per Raumlink (0.7.3-beta.1)
+
+Vor R01–R05 Signaling nach [ROOM-LINKS.md](ROOM-LINKS.md) bereitstellen.
+Einen Link an alle Gäste senden, ohne Offer/Answer-Kopieren beitreten lassen.
+Je Teilnehmer Verbindung, Bereitschaft und Start messen. Fehler getrennt nach
+Signaling (Raum voll/Server nicht erreichbar) und ICE (STUN/TURN) dokumentieren.
+Keine echten Raumlinks oder SDP in öffentliche Logs. Alle physischen Tests bleiben OFFEN.
