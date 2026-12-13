@@ -3259,3 +3259,10 @@ main::before { z-index: 0; }
 .online-rejoin-panel > p { margin-block: .3rem; }
 .online-rejoin-panel label { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
 .online-rejoin-panel select { max-width: 100%; }
+
+/* Room-link invitation, no horizontal overflow on touch screens. */
+#online-lobby [aria-label="Einladung per Raumlink"] { display:grid; gap:10px; min-width:0; margin-bottom:16px; }
+#online-lobby [aria-label="Einladung per Raumlink"] input:not([type=checkbox]) { width:100%; min-width:0; box-sizing:border-box; padding:10px; border-radius:8px; background:#100d19; color:#f5eef9; border:1px solid #77698a; }
+#online-link-share:not([hidden]) { display:grid; gap:8px; min-width:0; }
+#online-manual-fields[hidden], #online-link-share[hidden] { display:none !important; }
+#online-link-status { overflow-wrap:anywhere; }

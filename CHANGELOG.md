@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.3-beta.1 – 2026-12-13
+
+### Raumlink / Signaling (Issue #24)
+- Automatischer Offer/Answer-Austausch über einen optionalen, separat deploybaren WebSocket-Relay; ein gemeinsamer Link für 2–6 Sitze.
+- Link öffnet Multiplayer-Tab, Gast gibt Namen ein und tritt bei. Spielverkehr bleibt unverändert WebRTC. Manuelles Signaling/Rejoin bleiben als Fallback.
+- Raum-ID aus 256-Bit Host-Geheimnis, rollenbezogene Weiterleitung, begrenzte Raumgröße, Ablauf und Nachrichtenlimits; keine dauerhafte SDP-Speicherung.
+- Cloudflare Free-Deployment erforderlich; kein fremder öffentlicher MiroTalk-Dienst. Physische Abnahme #24 weiterhin offen.
+- Unabhängig vom offenen PWA-PR #22; Regelwerk 0.6.2 unverändert.
+
 ## 0.7.2-beta.2 – 2026-12-06
 
 ### Automatisierte Standard-Multiplayer-QA (#17)

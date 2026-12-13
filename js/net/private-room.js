@@ -455,6 +455,16 @@
         try { return (await makeLink(peer, conn, false)).offerCode; }
         catch (error) { peers.delete(slotId); notify(); throw error; }
       },
+      cancelInvite(code) {
+        if (stopped || game) return false;
+        const offer = rtc.signal(code, 'offer');
+        if (offer.roomId !== roomId) return false;
+        const peer = peers.get(offer.slotId);
+        if (!peer || peer.connected) return false;
+        const conn = peer.connection;
+        peer.connection = null; peers.delete(peer.slotId); closeConn(conn); notify();
+        return true;
+      },
       async rejoinOffer(playerId) {
         assert(!stopped && checkDeadline() && game, 'Partie nicht wiederherstellbar');
         const peer = [...peers.values()].find(p => p.id === playerId);
