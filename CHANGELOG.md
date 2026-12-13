@@ -8,6 +8,15 @@
 - Ausschließlich statische, explizit erlaubte Ressourcen werden gecacht; keine SDP-, TURN-, Token- oder WebRTC-Sitzungsdaten.
 - Botmodus, Karten, lokale Bibliotheken und Fallback-Schriften offline; Update- und Fehlerpfad in Browser-CI.
 - Physische Android-/iOS-Installationsabnahme bleibt offen; keine öffentliche Freigabe ohne Realgeräte-QA.
+- PWA-CI: vollständiges Chromium (New Headless) und normale Browser-Navigation zur Service-Worker-Übernahme; Cache-Kontrolle und Offline-Update-Assertions bleiben verpflichtend. Main-QA-Matrix und Lizenzinventur erhalten.
+
+## 0.7.2-beta.2 – 2026-12-06
+
+### Automatisierte Standard-Multiplayer-QA (#17)
+- Browser-Matrix: 2/3/6 getrennte Chromium-Kontexte, vollständige Standard-Runden, gleiche öffentliche Zustände/Chronik/HUD-Werte und private Handkarten.
+- Testinstrumentierung verzögert Anwendungsnachrichten, verwirft eine ausgewählte Aktion und löst Gast-Reload/Rejoin aus; keine Behauptung realer IP-Paketverluste oder Cross-NAT-Tests.
+- Deterministische vollständige Standard-Partien und gezielte Reducer-Projektionstests für Effekte; anonymisierte öffentliche HUD-Screenshots und JSON-Berichte.
+- Physische Geräte/NAT/Installation separat in #24, PWA #19 bleibt offen. Private Beta, keine Stable-/kommerzielle Freigabe. Regelwerk 0.6.2 unverändert.
 
 ### Private P2P Rejoin (Issue #18)
 
@@ -235,3 +244,8 @@ Schwerpunkt dieser Version ist die Bühne: Räume, Figuren, Licht und die Erklä
 - Ausstehende Spieltimer werden bei Neustart und Moduswechsel aufgehoben; ein voller Stich kann nicht mehrfach gespielt werden.
 - Der Narr verliert gegen andere Karten, außer unmittelbar nach der Welt. Ungültige Kartenindizes werden abgefangen.
 - Beim Umgebungswechsel werden auch Zierringe sowie entfernte 3D-Ressourcen freigegeben.
+
+## Audit-Nachtrag – 2026-12-05 (Issue #20)
+
+- Originale Lizenztexte für Three.js r128, Chart.js 4.4.8, Tailwind CSS 3.4.19 sowie Cinzel/Inter-OFL-Hinweise hinzugefügt.
+- Build-Abhängigkeiten und Rechte-/Asset-Gruppen inventarisiert; keine Änderung der Projektlizenz, keine kommerzielle Freigabe. Reine Dokumentationsänderung ohne Regelwerksänderung.

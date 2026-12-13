@@ -1,0 +1,80 @@
+# Build dependency license inventory
+
+Generated from package-lock.json on 2026-12-05. All 72 package paths are marked
+development-only. Licenses here are declared metadata, not independent legal
+verification. Re-run the inventory on dependency changes.
+
+| Lockfile path | Version | Declared license | Dev-only |
+|---|---|---|---|
+| `node_modules/@alloc/quick-lru` | 5.3.0 | MIT | Ja |
+| `node_modules/@jridgewell/gen-mapping` | 0.3.13 | MIT | Ja |
+| `node_modules/@jridgewell/resolve-uri` | 3.1.2 | MIT | Ja |
+| `node_modules/@jridgewell/sourcemap-codec` | 1.6.0 | MIT | Ja |
+| `node_modules/@jridgewell/trace-mapping` | 0.3.31 | MIT | Ja |
+| `node_modules/@nodelib/fs.scandir` | 2.1.5 | MIT | Ja |
+| `node_modules/@nodelib/fs.stat` | 2.0.5 | MIT | Ja |
+| `node_modules/@nodelib/fs.walk` | 1.2.8 | MIT | Ja |
+| `node_modules/any-promise` | 1.3.0 | MIT | Ja |
+| `node_modules/anymatch` | 3.1.3 | ISC | Ja |
+| `node_modules/arg` | 5.0.2 | MIT | Ja |
+| `node_modules/binary-extensions` | 2.3.0 | MIT | Ja |
+| `node_modules/braces` | 3.0.3 | MIT | Ja |
+| `node_modules/camelcase-css` | 2.0.1 | MIT | Ja |
+| `node_modules/chokidar` | 3.6.0 | MIT | Ja |
+| `node_modules/chokidar/node_modules/glob-parent` | 5.1.2 | ISC | Ja |
+| `node_modules/commander` | 4.1.1 | MIT | Ja |
+| `node_modules/didyoumean` | 1.2.2 | Apache-2.0 | Ja |
+| `node_modules/dlv` | 1.1.3 | MIT | Ja |
+| `node_modules/es-errors` | 1.3.0 | MIT | Ja |
+| `node_modules/fast-glob` | 3.3.3 | MIT | Ja |
+| `node_modules/fast-glob/node_modules/glob-parent` | 5.1.2 | ISC | Ja |
+| `node_modules/fastq` | 1.20.3 | ISC | Ja |
+| `node_modules/fill-range` | 7.1.1 | MIT | Ja |
+| `node_modules/fsevents` | 2.3.3 | MIT | Ja |
+| `node_modules/function-bind` | 1.1.2 | MIT | Ja |
+| `node_modules/glob-parent` | 6.0.2 | ISC | Ja |
+| `node_modules/hasown` | 2.0.4 | MIT | Ja |
+| `node_modules/is-binary-path` | 2.1.0 | MIT | Ja |
+| `node_modules/is-core-module` | 2.18.0 | MIT | Ja |
+| `node_modules/is-extglob` | 2.1.1 | MIT | Ja |
+| `node_modules/is-glob` | 4.0.3 | MIT | Ja |
+| `node_modules/is-number` | 7.0.0 | MIT | Ja |
+| `node_modules/jiti` | 1.21.7 | MIT | Ja |
+| `node_modules/lilconfig` | 3.1.4 | MIT | Ja |
+| `node_modules/lines-and-columns` | 1.2.4 | MIT | Ja |
+| `node_modules/merge2` | 1.4.1 | MIT | Ja |
+| `node_modules/micromatch` | 4.0.8 | MIT | Ja |
+| `node_modules/mz` | 2.7.0 | MIT | Ja |
+| `node_modules/nanoid` | 3.3.20 | MIT | Ja |
+| `node_modules/normalize-path` | 3.0.0 | MIT | Ja |
+| `node_modules/object-assign` | 4.1.1 | MIT | Ja |
+| `node_modules/object-hash` | 3.0.0 | MIT | Ja |
+| `node_modules/path-parse` | 1.0.7 | MIT | Ja |
+| `node_modules/picocolors` | 1.1.1 | ISC | Ja |
+| `node_modules/picomatch` | 2.3.2 | MIT | Ja |
+| `node_modules/pirates` | 4.0.7 | MIT | Ja |
+| `node_modules/postcss` | 8.5.32 | MIT | Ja |
+| `node_modules/postcss-import` | 15.1.0 | MIT | Ja |
+| `node_modules/postcss-js` | 4.1.0 | MIT | Ja |
+| `node_modules/postcss-load-config` | 6.0.1 | MIT | Ja |
+| `node_modules/postcss-nested` | 6.2.0 | MIT | Ja |
+| `node_modules/postcss-selector-parser` | 6.1.6 | MIT | Ja |
+| `node_modules/postcss-value-parser` | 4.2.0 | MIT | Ja |
+| `node_modules/queue-microtask` | 1.2.3 | MIT | Ja |
+| `node_modules/read-cache` | 1.0.2 | MIT | Ja |
+| `node_modules/readdirp` | 3.6.0 | MIT | Ja |
+| `node_modules/resolve` | 1.22.14 | MIT | Ja |
+| `node_modules/reusify` | 1.1.0 | MIT | Ja |
+| `node_modules/run-parallel` | 1.2.0 | MIT | Ja |
+| `node_modules/source-map-js` | 1.2.2 | BSD-3-Clause | Ja |
+| `node_modules/sucrase` | 3.35.1 | MIT | Ja |
+| `node_modules/supports-preserve-symlinks-flag` | 1.0.0 | MIT | Ja |
+| `node_modules/tailwindcss` | 3.4.19 | MIT | Ja |
+| `node_modules/thenify` | 3.3.1 | MIT | Ja |
+| `node_modules/thenify-all` | 1.6.0 | MIT | Ja |
+| `node_modules/tinyglobby` | 0.2.17 | MIT | Ja |
+| `node_modules/tinyglobby/node_modules/fdir` | 6.5.0 | MIT | Ja |
+| `node_modules/tinyglobby/node_modules/picomatch` | 4.0.7 | MIT | Ja |
+| `node_modules/to-regex-range` | 5.0.1 | MIT | Ja |
+| `node_modules/ts-interface-checker` | 0.1.13 | Apache-2.0 | Ja |
+| `node_modules/util-deprecate` | 1.0.2 | MIT | Ja |

@@ -376,6 +376,10 @@ Die Anwendung besitzt vier zugängliche Panels unter `js/workspace-tabs.js`: **L
 
 **HUD:** `js/net/online-ui.js` rendert aus `view.players` pro Sitz ein eigenes Karten- und Karma-Summary sowie eine inkrementell ergänzte Chronik. Scores kommen unverändert aus den bestehenden Reducer-States. Keine unabhängige Berechnung im Browser-HUD.
 
+## 0.7.2-beta.2 – Standard-Multiplayer-QA
+
+Die Node-Suite prüft deterministische vollständige Partien und feste Effekt-Fixtures über Reducer und empfängerbezogene Snapshots. Die separate Chromium-Matrix nutzt echte lokale WebRTC-DataChannels, je Sitz einen Browserkontext und UI-Aktionen, inklusive Gast-Reload und kontrolliert verzögerter/verlorener Anwendungsnachrichten. Produktionscode erhält keine Test-Backdoor. Artefakte enthalten nur öffentliche HUD-/Chronik-Informationen. [QA-Spezifikation](MULTIPLAYER-QA.md); physische Abnahme separat #24, keine Stable-Freigabe.
+
 ## 0.8.0-beta.1 – Release-gebundene Offline-PWA
 
 Der Service Worker (`sw.js`) importiert `precache-manifest.js`, dessen vollständige Asset-Liste und Git-Blob-Hashes durch `scripts/generate-precache.cjs` erzeugt und in CI abgeglichen werden. Install prüft alle Byte-Inhalte, aktiviert nur einen vollständigen Cache und ersetzt niemals einen laufenden Client erzwungen. Cache-first ausschließlich für die App-Shell und erlaubte statische Dateien, keine dynamischen Daten. `js/pwa.js` registriert den Worker und meldet Offline-/Update-Status. Scope und Start-URL sind relativ zum Deployment-Pfad. Regeln, Reducer und Rejoin bleiben unverändert. Siehe [PWA.md](PWA.md).

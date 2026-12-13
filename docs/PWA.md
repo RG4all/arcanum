@@ -51,4 +51,9 @@ Node prüft Manifest/Version/Allowlist/Byte-Hashes. Chromium testet Erstinstalla
 Offline-Neuladen/Bot-Züge, kontrollierte Cache-Inhalte, Update mit absichtlich
 falschem Asset, Erhalt des alten Release und vollständige neue Aktivierung nach
 Schließen alter Tabs. Native Installation auf physischen Desktop-/Android-/iOS-
-Geräten und reale Netzwerkprüfung werden in Issue #19/#17 dokumentiert.
+Geräten und reale Netzwerkprüfung werden in Issue #24 dokumentiert; #19 bleibt bis zur Installationsabnahme offen.
+
+Der Chromium-Smoke nutzt die vollständige Chromium-Engine im neuen Headless-Modus
+und normale Browser-Navigation nach der ersten Aktivierung. Ein aktiver Worker
+allein genügt nicht: Navigation muss durch den Worker bedient werden, der Tab
+muss einen Controller besitzen und eine Offline-Partie muss erfolgreich sein.

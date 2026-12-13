@@ -1,50 +1,41 @@
-# P0 Abnahmeprotokoll – physische Endgeräte und Netze
+# Physische Endgeräte und Netzwerke – P0 Release-Gate #24
 
-Issue #17, zusätzlich Installationsabnahme #19. **Nicht ausgeführt**: Die
-vorhandenen GitHub-Actions-Läufe sind Chromium-Simulationen/Browser-Tests, keine
-Nachweise über reale NATs oder native Installation. Kein eigener Server erforderlich.
-
-## Vorbereitung
-
-Identisches Release (0.8.0-beta.1 / Commit notieren), Regelwerk 0.6.2, HTTPS,
-Browser-Version und Betriebssystem je Gerät, private Verbindungscodes nur über
-vertrauenswürdigen Kanal. Kein SDP, IP, Token, Passwort oder privates Blatt in
-öffentlichen Protokollen. Optional TURN nur mit eigenen Testzugangsdaten.
-
-## Matrix (alle Ergebnisse OFFEN)
+Aus #17 ausgegliedert; **noch nicht ausgeführt**. ARCANUM bleibt Beta.
+Identische Beta-Version, Commit, Regelwerk und Browser-/OS-Version notieren.
+HTTPS, nur private Signalisierung, TURN optional mit eigenen Testzugangsdaten.
 
 | ID | Geräte / Teilnehmer | Netz / ICE | Prüfung | Ergebnis |
 |---|---|---|---|---|
 | R01 | Desktop + Smartphone, 2 | gemeinsames WLAN, STUN aus | Standard-Runde, HUD/Chronik | OFFEN |
 | R02 | Desktop + 2 Smartphones, 3 | WLAN / Mobilfunk, STUN an | Standard-Runde, Wertung | OFFEN |
 | R03 | 6 physische Geräte | mindestens 2 Provider, STUN an | Standard-Runde, Chronik | OFFEN |
-| R04 | Smartphone + Smartphone | unterschiedliche Provider, STUN an | NAT, Verbindungsabbruch und Rejoin | OFFEN |
-| R05 | restriktives NAT falls vorhanden | optional TURN, Nutzer-Zugang | Relay, Rejoin, Diagnostik | OFFEN |
-| R06 | Desktop Chromium | HTTPS online/offline | native Installation, Start, Botrunde | OFFEN |
-| R07 | Android Chromium | HTTPS online/offline | native Installation, Update, Botrunde | OFFEN |
-| R08 | iOS Safari | HTTPS online/offline | Zum Home-Bildschirm, Start, Botrunde | OFFEN |
+| R04 | Smartphone + Smartphone | unterschiedliche Provider, STUN an | Disconnect, Rejoin, Timeout | OFFEN |
+| R05 | restriktives NAT falls vorhanden | optional TURN, eigene Zugangsdaten | Relay, Rejoin, Diagnose | OFFEN |
+| R06 | Desktop Chromium | HTTPS online/offline | native Installation, Botrunde (#19) | OFFEN |
+| R07 | Android Chromium | HTTPS online/offline | Installation, Update, Botrunde (#19) | OFFEN |
+| R08 | iOS Safari | HTTPS online/offline | Home-Bildschirm, Start, Botrunde (#19) | OFFEN |
 
 Pro Standard-Partie die korrekte Auflösung von Hierophant + Liebende, Kraft,
-Mond, Turm, Tod und Hofkarten-Karma notieren, sobald tatsächlich aufgetreten.
-Bei nicht gezogenen Effekten zusätzliche Runden spielen; keine vorgetäuschten
-Nachweise. HUD/Chronik an allen Sitzen nach Stich/Rundenwertung vergleichen;
-keine fremde verdeckte Karte offenlegen. Bei Disconnect: Host pausiert, Rejoin
-desselben Sitzes innerhalb 180s mit neuem Code, keine doppelte Aktion. Host-Tab
-schließen: keine Wiederherstellung versprechen.
+Mond, Turm, Tod und Hofkarten-Karma dokumentieren, sobald tatsächlich beobachtet.
+Zusätzliche Runden bei fehlenden Effekten; kein fingierter Nachweis.
+Öffentliche Chronik, Stiche, Karma und HUD vergleichen; bei Verbindungsverlust
+Host-Pause, Rejoin innerhalb 180 s, keine doppelten Aktionen, Host-Abbruch testen.
+Keine SDP-Codes, IP-Adressen, Tokens, TURN-Passwörter oder private Handkarten
+in öffentlichen Nachweisen.
 
-## Kopiervorlage pro Durchführung
+## Protokoll pro Durchführung
 
 - Test-ID / Datum:
 - Release / Commit / Regelwerk:
-- Geräteklasse, OS und Browserversion (keine Seriennummer):
-- Teilnehmerzahl / anonymisierte Netztypen (WLAN, Mobilfunk):
+- Geräteklasse, OS / Browserversion:
+- Teilnehmerzahl / anonymisierte Netztypen:
 - STUN an/aus, TURN ja/nein, ICE-Kandidatentyp (host/srflx/relay):
-- Regel-/Effektfälle beobachtet:
+- Regel-/Effektfälle:
 - Öffentliche Sequenz, Stiche, Karma, Chronik identisch:
 - Rejoin / Timeout / Installation:
 - PASS / FAIL / NICHT GEPRÜFT:
-- Anonymisierter Screenshot oder öffentliches Eventprotokoll:
+- Anonymisierter öffentlicher HUD-Screenshot oder Ereignisprotokoll:
 
-Ein Fehlschlag wird als eigenes reproduzierbares Bug-Issue dokumentiert. Keine
-Freigabe von #17 vor vollständiger realer Abnahme. #19: physische Installations-
-Abnahme als separaten noch offenen Punkt erfassen. Browser-CI separat verlinken.
+Fehler als reproduzierbares Bug-Issue dokumentieren. #24 erst nach realer
+Abnahme schließen. Automatisierte #17-CI ist kein Ersatz. Keine verpflichtenden
+eigenen Serverkosten. Keine Stable-Freigabe.

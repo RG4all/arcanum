@@ -13,3 +13,5 @@ See [REJOIN-PROTOCOL.md](../REJOIN-PROTOCOL.md) for wire flow, security assumpti
 timeout behavior, UI and test scope. The limitation is manual signaling and reliance on
 host memory; alternatives (account backend, distributed state, TURN-only service) are
 out of P1 scope.
+
+Follow-up QA: #17 expands Standard browser coverage; physical network and device acceptance remains #24. Beta only.

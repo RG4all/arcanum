@@ -79,6 +79,14 @@ Wichtige Kennzahlen (noch keine erfundenen Schwellenwerte): Anteil erfolgreicher
 
 The feature branch implements manual serverless Rejoin, reserved seats, rotating credentials, private snapshots and public replay, an idempotency ledger and recovery UI. Acceptance requires successful Node and Chromium CI; real cross-NAT/mobile testing remains a separate release gate. See [REJOIN-PROTOCOL.md](REJOIN-PROTOCOL.md).
 
+## 0.7.2-beta.2 – P0-QA aufgeteilt (2026-12-06)
+
+- #17: automatisierte Standard-QA, Node und unabhängige Chromium-Kontexte 2/3/6, Rejoin, öffentliche Synchronität und Datenschutz. Abschluss nur bei grüner CI.
+- #24: physische Geräte, reale Provider/NATs, STUN/TURN und native PWA-Installation; **offenes Release-Gate**. Kein Stable-/Produktionsrelease.
+- #19: separate PWA-Beta-Entwicklung, Merge erst bei grüner PWA-CI.
+- #20: technische Lizenzinventur gemergt, Rechtefreigabe offen.
+- [MULTIPLAYER-QA.md](MULTIPLAYER-QA.md), [REAL-DEVICE-QA.md](REAL-DEVICE-QA.md). Keine verpflichtenden Serverkosten.
+
 ### 0.8.0-beta.1 — PWA / Rejoin
 
-Issue #18 was merged after Node and Chromium CI. Issue #19 implements version-bound offline PWA delivery, manifest/icons and browser tests. Native installation on physical Chromium desktop, Android and iOS, and P0 cross-NAT acceptance (#17), are independent pending checks. See [PWA.md](PWA.md) and [REAL-DEVICE-QA.md](REAL-DEVICE-QA.md). No paid service is required. No commercial release before #20 rights clearance.
+Issue #18 was merged after Node and Chromium CI. Issue #19 implements version-bound offline PWA delivery, manifest/icons and browser tests. Native installation on physical Chromium desktop, Android and iOS, and P0 cross-NAT acceptance (#24), are independent pending checks. See [PWA.md](PWA.md) and [REAL-DEVICE-QA.md](REAL-DEVICE-QA.md). No paid service is required. No commercial release before #20 rights clearance.

@@ -8,6 +8,12 @@ Die Anwendung ist über HTTPS oder localhost installierbar. Der Service Worker l
 
 Ein neues Release wird vorbereitet, ohne laufende Partien zu übernehmen. Für das Update alle ARCANUM-Tabs/Fenster schließen und erneut öffnen. Keine erzwungene Aktualisierung während einer Partie. Bei fehlerhafter Auslieferung bleibt die vorherige vollständige Version aktiv. Details: [PWA-Betrieb](docs/PWA.md) und [Rejoin-Protokoll](docs/REJOIN-PROTOCOL.md).
 
+## 0.7.2-beta.2 – private Beta: automatisierte Multiplayer-Abnahme
+
+Standard-QA prüft 2, 3 und 6 unabhängige Chromium-Browserkontexte mit vollständigen Runden, HUD-/Chronik-Gleichheit, privaten Projektionen, verzögerten/verlorenen Anwendungsnachrichten und Rejoin. Reproduzierbare Node-Simulationen ergänzen die gezielten Karteneffekte und mehrere vollständige Partien. Kein eigener Server, keine Stable-Freigabe.
+
+Physische Geräte, unterschiedliche Internetprovider/NATs und native PWA-Installation sind ein separates [P0-Release-Gate (#24)](https://github.com/RG4all/arcanum/issues/24). Siehe [QA-Spezifikation](docs/MULTIPLAYER-QA.md) und [Realgeräte-Protokoll](docs/REAL-DEVICE-QA.md). Die PWA-Implementierung (#19) bleibt bis zur technischen und physischen Abnahme in Beta; die Rechtefreigabe (#20) ist separat offen.
+
 ## Verbesserter Standard-Modus und Multiplayer-HUD (0.7.2-beta.1)
 
 - **Klar verständliche Stichbewertung:** Die bisherigen Zahlen `4`, `−494`, `205` und `5000` sind interne Sortierschlüssel, keine Kartenpunkte. Im Online-Tisch stehen nun Kartenwert und **wirksame Stichregel** (Trumpf, Fremdfarbe, Kraft, Orakel, Hierophant) statt dieser künstlichen Rangzahlen. Der tatsächliche Stichsieger wird weiterhin vom gemeinsamen Regelkern berechnet.
@@ -121,7 +127,7 @@ python3 -m http.server 8000
 
 Dann `http://localhost:8000/arcanum_tarot_browsergame_codex.html` öffnen. Die HTML-Datei kann auch direkt geöffnet werden. Es gibt keinen Build-Schritt und keinen Paketmanager.
 
-Chart.js und Three.js liegen unter `vendor/` und werden lokal geladen. Nach abgeschlossener PWA-Installation und erneutem Öffnen funktioniert der Botmodus auch ohne Netz. Nur die Schriften kommen von einem CDN; fallen sie aus, greift eine Serifenschrift. Ohne WebGL bleibt das Kartenspiel bedienbar, die Bühne zeigt dann einen ruhigen Platzhalter.
+Chart.js und Three.js liegen einbettbar unter `vendor/` und werden lokal geladen – das Spiel funktioniert damit **vollständig offline**. Nur die Schriften kommen von einem CDN; fallen sie aus, greift eine Serifenschrift. Ohne WebGL bleibt das Kartenspiel bedienbar, die Bühne zeigt dann einen ruhigen Platzhalter.
 
 ## Prüfen
 
@@ -162,3 +168,7 @@ LICENSE                               GPL-2.0-Lizenztext
 Änderungen klein halten, die Verantwortlichkeiten der Dateien beibehalten, Tests ausführen und sichtbare Änderungen im Changelog dokumentieren. Regeln ändern sich **nur** in `js/rules.js` – dort liegen alle Wertungskonstanten, und `RULESET_VERSION` wird bei Regeländerungen erhöht. Versionen folgen [Semantic Versioning](https://semver.org/lang/de/): MAJOR für inkompatible Änderungen, MINOR für kompatible Funktionen, PATCH für Fehlerkorrekturen. Die laufende Version steht im `version`-Meta-Tag der HTML-Datei, im Changelog-Kopf und im README; ein Test prüft die Übereinstimmung.
 
 Für einen späteren MMO-Betrieb ist der Regelkern bereits frei von DOM und Rendering und kann als serverautoritäre Domäne dienen; Spielstände besitzen ein versioniertes Schema (`STATE_SCHEMA_VERSION`). Lizenz: siehe [LICENSE](LICENSE).
+
+### Drittkomponenten und Rechtefreigabe
+
+Die Original-Lizenzhinweise und die Build-Abhängigkeiten sind in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) dokumentiert. Die ARCANUM-Eigenlizenz (GPL-2.0/ISC) und kommerziellen Asset-Rechte bleiben bis zur schriftlichen Freigabe offen; siehe [Lizenz-Audit](docs/LICENSING-AUDIT.md).

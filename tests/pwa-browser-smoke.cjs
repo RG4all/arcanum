@@ -60,7 +60,7 @@ async function run(){
   const url='http://127.0.0.1:'+server.address().port+'/game/'+shell;
   let browser;
   try {
-    browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader']});
+    browser=await chromium.launch({channel:'chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader']});
     const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'allow'});
     function diagnostics(page) {
       page.on('pageerror',error=>console.error('PWA pageerror:',error.message));
@@ -81,19 +81,29 @@ async function run(){
       return r&&r.active&&r.active.state==='activated';
     },null,{timeout:30000});
     console.log('PWA initial worker activated');
-    // No claim(): a pre-existing, initially uncontrolled page must not be
-    // forcibly switched to a new release. Close it and open a fresh navigation.
-    await page.close();
-    page=diagnostics(await context.newPage());
-    await page.goto(url,{waitUntil:'domcontentloaded'});
+    // No claim(): activation alone must not take over a document loaded before
+    // the worker existed. Use a normal renderer-initiated reload, as a user would.
+    // The full Chromium channel avoids headless-shell navigation differences.
+    assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller===null),true,
+      'Initial uncontrolled document must not be forcibly claimed');
+    async function normalNavigation(target, reload=false) {
+      const [response]=await Promise.all([
+        page.waitForNavigation({waitUntil:'domcontentloaded',timeout:30000}),
+        page.evaluate(({target,reload})=>{if(reload)location.reload();else location.assign(target);},{target,reload})
+      ]);
+      assert.ok(response,'Expected a document navigation');
+      return response;
+    }
     try {
-      await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller),null,{timeout:30000});
+      const response=await normalNavigation(url,true);
+      await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated',null,{timeout:30000,polling:100});
+      assert.ok(response.fromServiceWorker(),'Initial reload must be served by the active worker');
       await page.waitForFunction(()=>Boolean(window.GameEngine),null,{timeout:30000});
     } catch (error) {
       console.error('PWA first controlled navigation:',await page.evaluate(async()=>{
         const r=await navigator.serviceWorker.getRegistration();
         const keys=await caches.keys();
-        return {url:location.pathname,controller:navigator.serviceWorker.controller?.state,
+        return {url:location.pathname,secure:isSecureContext,scope:r?.scope,script:r?.active?.scriptURL,controller:navigator.serviceWorker.controller?.state,
           active:r?.active?.state,waiting:r?.waiting?.state,game:!!window.GameEngine,
           html:document.title,cacheKeys:keys,cacheCounts:await Promise.all(keys.map(async k=>(await (await caches.open(k)).keys()).length))};
       }));
@@ -124,8 +134,8 @@ async function run(){
     await checkCache(page,original.id);
     console.log('PWA controlled initial release with complete cache');
     await context.setOffline(true);
-    await page.reload({waitUntil:'domcontentloaded'});
-    await page.waitForFunction(()=>window.GameEngine&&navigator.serviceWorker.controller);
+    assert.ok((await normalNavigation(url,true)).fromServiceWorker(),'Offline shell must come from the worker');
+    await page.waitForFunction(()=>window.GameEngine&&navigator.serviceWorker.controller?.state==='activated');
     await round(page);
     await context.setOffline(false);
     // A bad new rules asset must fail install, leaving old client and release intact.
@@ -147,7 +157,9 @@ async function run(){
     await failed;
     assert.equal((await checkCache(page,original.id)).length,1);
     console.log('PWA bad release rejected; original cache retained');
-    await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});await round(page);
+    await context.setOffline(true);
+    assert.ok((await normalNavigation(url,true)).fromServiceWorker(),'Old release must still work offline');
+    await round(page);
     await context.setOffline(false);
     // Complete new release waits rather than forcibly replacing an old client.
     variant='new';
@@ -171,10 +183,13 @@ async function run(){
       const keys=(await caches.keys()).filter(k=>k.startsWith('arcanum-static:'));
       return r&&r.active&&r.active.state==='activated'&&!r.waiting&&keys.length===1&&keys[0].endsWith(id);
     },{url,id:next.id},{timeout:30000});
-    await page.goto(url,{waitUntil:'domcontentloaded'});
+    assert.ok((await normalNavigation(url)).fromServiceWorker(),'New release navigation must come from the worker');
+    await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated',null,{timeout:30000,polling:100});
     assert.equal(await page.locator('meta[name=version]').getAttribute('content'),next.version);
     assert.equal((await checkCache(page,next.id)).length,1);
-    await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});await round(page);
+    await context.setOffline(true);
+    assert.ok((await normalNavigation(url,true)).fromServiceWorker(),'New release must work offline');
+    await round(page);
     console.log('PWA Chromium: install manifest, 78 cards offline, old release retained on broken update, atomic new release activated');
     await context.close();
   } finally {if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}

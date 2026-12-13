@@ -33,3 +33,12 @@ Die Multiplayer-Entwicklung, lokale Tests und die ungewertete P2P-Architektur we
 
 - 2026-11-24: Die oben genannten Dateiköpfe und Projektmetadaten über GitHub gesichtet.
 - Status: **Teil-Inventur**, keine juristische Freigabe, keine Änderung an `LICENSE` oder `package.json#license`.
+
+## Erweiterte technische Inventur – 2026-12-05
+
+- Originale Lizenztexte der drei eingesetzten Bibliotheken aus den versionierten Upstream-Tags übernommen; Google-Fonts-OFL-Referenzen hinzugefügt. Siehe [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
+- Lockfile inventarisiert: 72 Dev-Paketpfade, 63 MIT, 6 ISC, 2 Apache-2.0, 1 BSD-3-Clause, keine leere Lizenzangabe. Keine unabhängige Prüfung aller transitiven Quelltexte. Siehe [BUILD-DEPENDENCY-LICENSES.md](BUILD-DEPENDENCY-LICENSES.md).
+- Rechte- und Freigaberegister für alle bekannten Code-/Assetgruppen: [ASSET-RIGHTS-REGISTER.md](ASSET-RIGHTS-REGISTER.md).
+- Stichprobe der letzten 100 Git-Commits: ein sichtbares GitHub-Autorenkonto. Dies ist weder ein vollständiger Beitragsnachweis noch eine Rechteübertragung.
+- Das HTML bindet Cinzel und Inter über Google Fonts ein; die konkreten CDN-Fontdateien sind nicht versioniert. Die PWA enthält keine Fontdateien und soll auf lokale Fallback-Schriften zurückfallen.
+- Die Rechtekette, die GPL-2.0-/ISC-Auflösung, die genaue Provenienz der Vendor-Dateien und freigegebene Shop-Assets bleiben offen. Keine kommerzielle Freigabe und keine Lizenzänderung ohne dokumentierte Zustimmung.
