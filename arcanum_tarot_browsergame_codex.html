@@ -2,7 +2,7 @@
 <html lang="de" class="scroll-smooth" data-mode="turbo">
 <head>
     <meta charset="UTF-8">
-    <meta name="version" content="0.7.2-beta.2">
+    <meta name="version" content="0.7.3-beta.1">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0b0710">
     <meta name="description" content="Arcanum – atmosphärisches Tarot-Stichspiel im Browser mit vollständigem 78-Karten-Deck, Karten-Kodex, drei Regelwerken (Turbo, Standard, RAW – Die Nackte Zahl), drei begehbaren 3D-Welten und zehn Ritualorten.">
@@ -100,9 +100,7 @@
                         <h2 id="online-title">Privater Online-Tisch · WebRTC</h2>
                         <span class="online-unranked">Ungewertet · ohne eigenen Spielserver</span>
                     </div>
-                    <p class="online-help">Einladung und Antwort werden manuell zwischen den Browsern ausgetauscht.
-                        Für jeden weiteren Gast eine neue Einladung erzeugen. HTTPS oder localhost erforderlich.
-                        Ohne TURN können Verbindungen zwischen manchen Netzen scheitern.</p>
+                    <p class="online-help">Ein Raumlink für alle Mitspieler. Der optionale Signaling-Dienst vermittelt die Verbindung; gespielt wird direkt zwischen den Browsern. HTTPS oder localhost erforderlich. TURN bleibt bei restriktiven Netzen optional.</p>
                     <div class="online-settings">
                         <label for="online-name">Dein Name
                             <input id="online-name" type="text" maxlength="24" value="Adept" autocomplete="nickname">
@@ -144,10 +142,28 @@
                             </label>
                         </details>
                     </div>
+                    <section class="online-chronicle" aria-label="Einladung per Raumlink">
+                        <h3>Raumlink</h3>
+                        <label for="online-link-server">Signaling-Adresse (einmalig beim Host)</label>
+                        <input id="online-link-server" type="url" placeholder="wss://arcanum-signaling.example" autocomplete="off" spellcheck="false">
+                        <div class="online-actions">
+                            <button id="online-link-create" type="button" class="start-ritual-button">Raumlink erstellen</button>
+                        </div>
+                        <div id="online-link-share" hidden>
+                            <label for="online-link-output">Ein Link für alle Gäste</label>
+                            <input id="online-link-output" type="text" readonly>
+                            <button id="online-link-copy" type="button" class="ghost-button">Raumlink kopieren</button>
+                        </div>
+                        <label for="online-link-input">Einladungslink (bei geöffnetem Link bereits ausgefüllt)</label>
+                        <input id="online-link-input" type="url" autocomplete="off" spellcheck="false">
+                        <button id="online-link-join" type="button" class="start-ritual-button">Raum beitreten</button>
+                        <p id="online-link-status" role="status" aria-live="polite">Für Raumlinks ist ein eingerichteter Signaling-Dienst nötig.</p>
+                        <label><input id="online-manual-toggle" type="checkbox"> Manuelle Codes anzeigen</label>
+                    </section>
+                    <div id="online-manual-fields">
                     <div class="online-actions">
                         <button id="online-create" type="button" class="start-ritual-button">Raum erstellen (Host)</button>
                         <button id="online-join" type="button" class="ghost-button">Einladung beitreten (Gast)</button>
-                        <button id="online-reset" type="button" class="ghost-button">Verbindung schließen</button>
                     </div>
                     <div class="online-signaling">
                         <label for="online-output">Dein Signalcode (zum Weitergeben)</label>
@@ -156,6 +172,8 @@
                         <label for="online-input">Empfangener Signalcode</label>
                         <textarea id="online-input" rows="4" spellcheck="false" placeholder="Hier Einladung bzw. Antwort einfügen"></textarea>
                     </div>
+                    </div>
+                    <button id="online-reset" type="button" class="ghost-button">Verbindung schließen</button>
                     <div id="online-host-actions" class="online-actions" hidden>
                         <button id="online-invite" type="button" class="ghost-button">Neue Einladung erzeugen</button>
                         <button id="online-accept" type="button" class="ghost-button">Antwort übernehmen</button>
@@ -457,7 +475,7 @@
     </main>
 
     <footer class="site-footer">
-        <p>Arcanum · Browser-Beta · Version <span id="footer-version">0.7.2-beta.2</span> · Regelwerk <span id="footer-ruleset">0.6.2</span></p>
+        <p>Arcanum · Browser-Beta · Version <span id="footer-version">0.7.3-beta.1</span> · Regelwerk <span id="footer-ruleset">0.6.2</span></p>
         <p class="site-footer__note">Offline-Botmodus und private P2P-Partien verfügbar. Kartenmotive und Avatar-Porträts werden prozedural als SVG erzeugt; alle Bibliotheken liegen lokal im Projekt.</p>
     </footer>
 
@@ -521,6 +539,7 @@
     <script src="js/workspace-tabs.js" defer></script>
     <script src="js/app.js" defer></script>
     <script src="js/net/match-presentation.js" defer></script>
+    <script src="js/net/room-link.js" defer></script>
     <script src="js/net/online-ui.js" defer></script>
 </body>
 </html>

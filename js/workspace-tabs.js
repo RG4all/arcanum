@@ -13,6 +13,7 @@
 
   function tabFromHash(hash) {
     const key = String(hash || '').replace(/^#/, '');
+    if (/^[a-f0-9]{64}$/.test(new URLSearchParams(key).get('room')||'')) return 'multiplayer';
     return tabs.includes(key.replace(/^tab-/, '')) ? key.replace(/^tab-/, '') : aliases[key] || 'bot';
   }
   function select(name, { updateHash = false, focus = false } = {}) {

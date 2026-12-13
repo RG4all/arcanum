@@ -1,6 +1,10 @@
 # Arcanum
 
-**Version 0.7.2-beta.2** · Browser-Beta
+**Version 0.7.3-beta.1** · Browser-Beta
+
+## Raumlinks (0.7.3-beta.1)
+
+Ein Link für alle Gäste, automatisches WebRTC-Signaling über einen optionalen eigenen Cloudflare Worker im Free-Tarif. Einmalig deployen und die WSS-Adresse beim Host eingeben. Keine Accounts für Spieler; kein eigener Spielserver. Details: [Signaling-Deployment](docs/ROOM-LINKS.md). Manuelle Codes und Rejoin bleiben verfügbar; Realgeräte-Abnahme #24 offen.
 
 ## 0.7.2-beta.2 – private Beta: automatisierte Multiplayer-Abnahme
 

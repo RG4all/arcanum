@@ -16,6 +16,8 @@
   let lastSequence = -1;
   let lastLogRoom = null;
   let recoveryBusy = false;
+  let automatic = null;
+  const Link = root.ArcanumRoomLink;
   const renderedEvents = new Set();
 
   const el = id => document.getElementById(id);
@@ -311,10 +313,29 @@
     }
     renderRecovery();
     renderTable();
+    const autoHost=automatic && automatic.role==='host';
+    show('online-link-share',Boolean(autoHost && automatic.url && !info?.started && !info?.ended));
+    el('online-link-create').disabled=Boolean(automatic || (info?.started&&!info?.ended));
+    el('online-link-join').disabled=Boolean(automatic || (info?.started&&!info?.ended));
+    show('online-manual-fields',!automatic || el('online-manual-toggle').checked);
+    show('online-invite',!automatic || el('online-manual-toggle').checked);
+    show('online-accept',!automatic || el('online-manual-toggle').checked);
   }
   function changed(value) {
     const restored = info && info.roomId === value.roomId && info.paused && !value.paused && !value.ended && value.started;
     info = value;
+    if(automatic && automatic.role==='guest' && value.connectionState==='CONNECTED' && value.playerId){
+      clearTimeout(automatic.timer); automatic.relay?.close(); automatic.relay=null;
+      text('online-link-status','Verbunden. Wähle Bereit.');
+    }
+    if(automatic && automatic.role==='host'){
+      for(const [id,job] of automatic.jobs){
+        if(job.slot && value.roster.some(p=>p.id==='p-'+job.slot&&p.connected)){
+          clearTimeout(job.timer);automatic.jobs.delete(id);
+        }
+      }
+      if(value.started||value.ended){automatic.relay?.close();automatic.relay=null;}
+    }
     if (restored) message('Partie wiederhergestellt. Alle Spieler sind wieder verbunden.');
     render();
   }
@@ -362,9 +383,141 @@
       render();
     } catch (error) { fault(error); }
   }
+  function stopAutomatic(){
+    const a=automatic;automatic=null;
+    if(!a)return;
+    clearTimeout(a.timer);
+    for(const job of a.jobs.values())clearTimeout(job.timer);
+    a.relay?.close();
+  }
+  function relayFailure(a,detail){
+    if(automatic!==a)return;
+    const owner=a.owner;
+    if(a.role==='host'&&owner){
+      for(const job of a.jobs.values())if(job.code)try{owner.cancelInvite(job.code);}catch(_){}
+    }
+    stopAutomatic();
+    text('online-link-status',detail+' · Manuelle Verbindung weiterhin möglich.');
+    render();
+  }
+  function current(a){return automatic===a;}
+  async function createLink(){
+    if(automatic||info?.started&&!info?.ended)return;
+    const server=Link.endpoint(el('online-link-server').value);
+    const a={role:'host',jobs:new Map(),relay:null,owner:null,url:null};
+    automatic=a;render();
+    try{
+      const ident=await Link.identity();
+      if(!current(a))return;
+      if(session)session.close();
+      lastSequence=-1;
+      session=Room.createHost({...options(),mode:el('online-mode').value,seats:Number(el('online-seats').value)});
+      a.owner=session;
+      const owner=session;
+      async function receive(m){
+        if(!current(a))return;
+        if(m.type==='join'){
+          if(a.jobs.has(m.id))return;
+          const job={code:null,slot:null,timer:null};a.jobs.set(m.id,job);
+          try{
+            const offer=await owner.invite();
+            if(!current(a)||a.jobs.get(m.id)!==job){owner.cancelInvite(offer);return;}
+            job.code=offer;job.slot=root.ArcanumRTC.signal(offer,'offer').slotId;
+            job.timer=setTimeout(()=>{
+              if(a.jobs.get(m.id)!==job)return;
+              a.jobs.delete(m.id);owner.cancelInvite(offer);
+              try{a.relay?.send({type:'reject',id:m.id});}catch(_){}
+              text('online-link-status','Verbindung eines Gastes abgelaufen. Link erneut öffnen.');
+            },90000);
+            a.relay.send({type:'offer',id:m.id,code:offer});
+          }catch(_){
+            clearTimeout(job.timer);a.jobs.delete(m.id);
+            if(job.code)owner.cancelInvite(job.code);
+            try{a.relay?.send({type:'reject',id:m.id});}catch(_){}
+            text('online-link-status','Gast konnte nicht verbunden werden oder Raum ist voll.');
+          }
+        }else if(m.type==='answer'){
+          const job=a.jobs.get(m.id);
+          if(!job||!job.code)return;
+          try{
+            const answer=root.ArcanumRTC.signal(m.code,'answer');
+            const offer=root.ArcanumRTC.signal(job.code,'offer');
+            if(answer.roomId!==offer.roomId||answer.slotId!==offer.slotId)throw Error('Falsche Antwort');
+            await owner.acceptAnswer(m.code);
+          }catch(_){
+            clearTimeout(job.timer);a.jobs.delete(m.id);owner.cancelInvite(job.code);
+            try{a.relay?.send({type:'reject',id:m.id});}catch(_){}
+          }
+        }else if(m.type==='left'){
+          // Closing the signaling socket after successful negotiation must not
+          // disconnect an established WebRTC seat. Timeout handles abandoned offers.
+        }else if(m.type==='error')relayFailure(a,'Signaling-Fehler');
+      }
+      const relay=await Link.connect({server,room:ident.room,hello:{type:'host',secret:ident.secret,seats:owner.getInfo().seats},
+        onMessage:m=>void receive(m),onClose:()=>relayFailure(a,'Signaling getrennt')});
+      if(!current(a)){relay.close();return;}
+      a.relay=relay;
+      a.url=Link.link(location.href,server,ident.room);
+      el('online-link-output').value=a.url;
+      try{localStorage.setItem('arcanum.signaling.endpoint',server);}catch(_){}
+      text('online-link-status','Raum offen. Teile denselben Link mit allen Gästen.');
+      render();
+    }catch(error){relayFailure(a,error.message);}
+  }
+  async function joinLink(){
+    if(automatic||info?.started&&!info?.ended)return;
+    const target=Link.parse(el('online-link-input').value,location.href);
+    const a={role:'guest',jobs:new Map(),relay:null,owner:null};
+    automatic=a;render();
+    try{
+      if(session)session.close();session=null;info=null;lastSequence=-1;
+      text('online-link-status','Verbindung wird automatisch aufgebaut …');
+      const opts=options();
+      const relay=await Link.connect({server:target.server,room:target.room,hello:{type:'join'},
+        onClose:()=>{if(current(a)&&info?.connectionState!=='CONNECTED')relayFailure(a,'Signaling getrennt');},
+        onMessage:async m=>{
+          if(!current(a))return;
+          if(m.type==='error'){relayFailure(a,'Raum nicht verfügbar oder voll');return;}
+          if(m.type!=='offer'||a.received)return;
+          a.received=true;
+          try{
+            const guest=await Room.join({...opts,code:m.code,
+              onChange:value=>{if(current(a))changed(value);}});
+            if(!current(a)){guest.close();return;}
+            session=guest;a.owner=guest;
+            a.relay.send({type:'answer',code:guest.answerCode});render();
+          }catch(error){relayFailure(a,error.message);}
+        }});
+      if(!current(a)){relay.close();return;}
+      a.relay=relay;
+      a.timer=setTimeout(()=>{
+        if(current(a)&&info?.connectionState!=='CONNECTED'){
+          a.owner?.close();relayFailure(a,'WebRTC-Zeitlimit (STUN/TURN prüfen)');
+        }
+      },90000);
+    }catch(error){relayFailure(a,error.message);}
+  }
   function install() {
     if (!el('online-lobby')) return;
     setInterval(updateRecoveryClock, 1000);
+    try{el('online-link-server').value=localStorage.getItem('arcanum.signaling.endpoint')||'';}catch(_){}
+    if(new URLSearchParams(location.hash.slice(1)).has('room')){
+      try{
+        const target=Link.parse(location.href,location.href);
+        el('online-link-input').value=location.href;
+        text('online-link-status','Einladung erkannt · Signaling: '+target.server+' · Name eingeben und beitreten.');
+        root.ArcanumWorkspace.select('multiplayer');
+      }catch(error){text('online-link-status',error.message);}
+    }
+    el('online-link-create').addEventListener('click',()=>guarded(createLink));
+    el('online-link-join').addEventListener('click',()=>guarded(joinLink));
+    el('online-link-copy').addEventListener('click',()=>guarded(async()=>{
+      const value=el('online-link-output').value;
+      if(!value)throw Error('Kein Raumlink');
+      try{await navigator.clipboard.writeText(value);text('online-link-status','Raumlink kopiert.');}
+      catch(_){el('online-link-output').focus();el('online-link-output').select();text('online-link-status','Link markiert – bitte kopieren.');}
+    }));
+    el('online-manual-toggle').addEventListener('change',render);
     async function recoverAction(fn) {
       if (recoveryBusy) return;
       recoveryBusy = true; render();
@@ -388,6 +541,7 @@
       message('Neue Antwort kopieren und an den Host senden.');
     }));
     el('online-create').addEventListener('click', () => guarded(async () => {
+      stopAutomatic();
       if (session) session.close();
       lastSequence = -1;
       session = Room.createHost({
@@ -407,6 +561,7 @@
     }));
     el('online-join').addEventListener('click', () => guarded(async () => {
       const code = el('online-input').value;
+      stopAutomatic();
       const signal = root.ArcanumRTC.signal(code, 'offer');
       if (signal.rejoin === true && session && info && info.role === 'guest' && !info.ended) {
         session = await session.rejoin(code);
@@ -453,6 +608,9 @@
       message('Signal kopiert.');
     }));
     el('online-reset').addEventListener('click', () => {
+      stopAutomatic();
+      el('online-link-output').value='';
+      text('online-link-status','Verbindung geschlossen.');
       if (session) session.close();
       session = null; info = null; pending = false; lastSequence = -1;
       el('online-output').value = '';

@@ -379,3 +379,7 @@ Die Anwendung besitzt vier zugängliche Panels unter `js/workspace-tabs.js`: **L
 ## 0.7.2-beta.2 – Standard-Multiplayer-QA
 
 Die Node-Suite prüft deterministische vollständige Partien und feste Effekt-Fixtures über Reducer und empfängerbezogene Snapshots. Die separate Chromium-Matrix nutzt echte lokale WebRTC-DataChannels, je Sitz einen Browserkontext und UI-Aktionen, inklusive Gast-Reload und kontrolliert verzögerter/verlorener Anwendungsnachrichten. Produktionscode erhält keine Test-Backdoor. Artefakte enthalten nur öffentliche HUD-/Chronik-Informationen. [QA-Spezifikation](MULTIPLAYER-QA.md); physische Abnahme separat #24, keine Stable-Freigabe.
+
+## 0.7.3-beta.1 – Raumlinks
+
+`js/net/room-link.js` transportiert ausschließlich Offer/Answer über einen optionalen WebSocket-Rendezvous (`signaling/`). Host-Raum und Gast-ID sind von der PrivateRoom-Sitzidentität getrennt. Der Reducer, DataChannel und HMAC-Rejoin bleiben unverändert. Signaling ist kein Spielserver und wird nach Partiestart nicht benötigt. [Deployment und Grenzen](ROOM-LINKS.md).
