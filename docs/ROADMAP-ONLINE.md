@@ -86,3 +86,7 @@ The feature branch implements manual serverless Rejoin, reserved seats, rotating
 - #19: separate PWA-Beta-Entwicklung, Merge erst bei grüner PWA-CI.
 - #20: technische Lizenzinventur gemergt, Rechtefreigabe offen.
 - [MULTIPLAYER-QA.md](MULTIPLAYER-QA.md), [REAL-DEVICE-QA.md](REAL-DEVICE-QA.md). Keine verpflichtenden Serverkosten.
+
+### 0.8.0-beta.1 — PWA / Rejoin
+
+Issue #18 was merged after Node and Chromium CI. Issue #19 implements version-bound offline PWA delivery, manifest/icons and browser tests. Native installation on physical Chromium desktop, Android and iOS, and P0 cross-NAT acceptance (#24), are independent pending checks. See [PWA.md](PWA.md) and [REAL-DEVICE-QA.md](REAL-DEVICE-QA.md). No paid service is required. No commercial release before #20 rights clearance.

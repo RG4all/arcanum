@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0-beta.1 – 2026-12-05
+
+### PWA und Offline-Betrieb (Issue #19)
+- Installierbares Manifest mit relativem Scope/Start-URL, Standalone-Modus, 192-/512-Pixel-Icons und Apple-Touch-Icon.
+- Versionsgebundener, inhaltlich verifizierter App-Shell-Cache; neue Version erst nach vollständiger Installation und Ende alter Clients aktiv.
+- Ausschließlich statische, explizit erlaubte Ressourcen werden gecacht; keine SDP-, TURN-, Token- oder WebRTC-Sitzungsdaten.
+- Botmodus, Karten, lokale Bibliotheken und Fallback-Schriften offline; Update- und Fehlerpfad in Browser-CI.
+- Physische Android-/iOS-Installationsabnahme bleibt offen; keine öffentliche Freigabe ohne Realgeräte-QA.
+- PWA-CI: vollständiges Chromium (New Headless) und normale Browser-Navigation zur Service-Worker-Übernahme; Cache-Kontrolle und Offline-Update-Assertions bleiben verpflichtend. Main-QA-Matrix und Lizenzinventur erhalten.
+
 ## 0.7.2-beta.2 – 2026-12-06
 
 ### Automatisierte Standard-Multiplayer-QA (#17)

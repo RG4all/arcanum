@@ -1,12 +1,18 @@
 # Arcanum
 
-**Version 0.7.2-beta.2** · Browser-Beta
+**Version 0.8.0-beta.1** · Browser-Beta
+
+## Neu in 0.8.0-beta.1: PWA und Rejoin
+
+Die Anwendung ist über HTTPS oder localhost installierbar. Der Service Worker lädt ausschließlich einen vollständigen, anhand der Git-Blob-Inhaltshashes verifizierten statischen Release-Satz. Nach erfolgreicher Installation einmal neu laden; danach funktionieren Bot-Partien ohne Netz. Browser-Schriften vom CDN sind optional und werden nicht durch den Service Worker gespeichert. WebRTC benötigt weiterhin eine erreichbare Gegenstelle; kein eigener Server.
+
+Ein neues Release wird vorbereitet, ohne laufende Partien zu übernehmen. Für das Update alle ARCANUM-Tabs/Fenster schließen und erneut öffnen. Keine erzwungene Aktualisierung während einer Partie. Bei fehlerhafter Auslieferung bleibt die vorherige vollständige Version aktiv. Details: [PWA-Betrieb](docs/PWA.md) und [Rejoin-Protokoll](docs/REJOIN-PROTOCOL.md).
 
 ## 0.7.2-beta.2 – private Beta: automatisierte Multiplayer-Abnahme
 
 Standard-QA prüft 2, 3 und 6 unabhängige Chromium-Browserkontexte mit vollständigen Runden, HUD-/Chronik-Gleichheit, privaten Projektionen, verzögerten/verlorenen Anwendungsnachrichten und Rejoin. Reproduzierbare Node-Simulationen ergänzen die gezielten Karteneffekte und mehrere vollständige Partien. Kein eigener Server, keine Stable-Freigabe.
 
-Physische Geräte, unterschiedliche Internetprovider/NATs und native PWA-Installation sind ein separates [P0-Release-Gate (#24)](https://github.com/RG4all/arcanum/issues/24). Siehe [QA-Spezifikation](docs/MULTIPLAYER-QA.md) und [Realgeräte-Protokoll](docs/REAL-DEVICE-QA.md). PWA (#19) und Rechtefreigabe (#20) sind separate offene Arbeiten.
+Physische Geräte, unterschiedliche Internetprovider/NATs und native PWA-Installation sind ein separates [P0-Release-Gate (#24)](https://github.com/RG4all/arcanum/issues/24). Siehe [QA-Spezifikation](docs/MULTIPLAYER-QA.md) und [Realgeräte-Protokoll](docs/REAL-DEVICE-QA.md). Die PWA-Implementierung (#19) bleibt bis zur technischen und physischen Abnahme in Beta; die Rechtefreigabe (#20) ist separat offen.
 
 ## Verbesserter Standard-Modus und Multiplayer-HUD (0.7.2-beta.1)
 
